@@ -1,0 +1,952 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#dcebe2" />
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0e201b" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="default" />
+<meta name="apple-mobile-web-app-title" content="起来一下" />
+<link rel="icon" href="data:," />
+<title>起来一下 · 健康提醒</title>
+<style>
+  :root{
+    --bg:#e9f2ee; --bg2:#dcebe2;
+    --surface:#fbfdfc; --surface2:#eef6f1;
+    --ink:#12312a; --muted:#55706a; --line:#c9ddd2;
+    --brand:#0e7a5f; --brand-ink:#ffffff; --brand-soft:#d3ecdf;
+    --eye:#1d7fb8; --eye-soft:#dceef7;
+    --move:#c96a12; --move-soft:#f7e8d7;
+    --water:#0e7a5f; --water-soft:#d3ecdf;
+    --danger:#b3402e;
+    --shadow:0 10px 30px rgba(18,49,42,.10);
+    --radius:20px;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#0a1714; --bg2:#0e201b;
+      --surface:#12241f; --surface2:#173028;
+      --ink:#e6f2ec; --muted:#9db8ae; --line:#24443a;
+      --brand:#2fbf94; --brand-ink:#06231a; --brand-soft:#173d31;
+      --eye:#5db6e6; --eye-soft:#14303f;
+      --move:#eda04f; --move-soft:#3a2a16;
+      --water:#2fbf94; --water-soft:#173d31;
+      --danger:#f08a76;
+      --shadow:0 10px 30px rgba(0,0,0,.35);
+    }
+  }
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  body{
+    margin:0; color:var(--ink);
+    font-family:"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans CJK SC",system-ui,sans-serif;
+    background:linear-gradient(180deg,var(--bg2),var(--bg) 340px);
+    padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
+    line-height:1.55;
+  }
+  button,input{font:inherit;color:inherit}
+  button{cursor:pointer;min-height:44px}
+  button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid var(--eye);outline-offset:2px}
+  .wrap{max-width:880px;margin:0 auto;padding:20px 16px 110px}
+
+  header.top{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:4px 2px 16px}
+  h1{font-size:28px;margin:0;letter-spacing:.02em}
+  .top .sub{color:var(--muted);font-size:14px;margin:2px 0 0}
+  .status-pill{
+    display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;
+    background:var(--surface);border:1px solid var(--line);font-size:14px;font-weight:600;white-space:nowrap;
+  }
+  .status-dot{width:9px;height:9px;border-radius:50%;background:var(--muted);flex:none}
+  .status-pill.running .status-dot{background:var(--brand);box-shadow:0 0 0 4px var(--brand-soft)}
+  .status-pill.paused .status-dot{background:var(--move)}
+  .phone-clock{color:var(--muted);font-size:13px;margin:-6px 2px 14px}
+  .phone-clock strong{color:var(--ink);font-variant-numeric:tabular-nums;font-size:15px}
+  .home-steps{margin:10px 0 0;padding-left:22px}
+  .home-steps li{margin:5px 0}
+
+  /* hero */
+  .hero{
+    background:var(--surface);border:1px solid var(--line);border-radius:28px;box-shadow:var(--shadow);
+    padding:26px 20px 22px;text-align:center;
+  }
+  .hero .next-label{color:var(--muted);font-size:14px;margin:0}
+  .hero .next-name{font-size:24px;font-weight:700;margin:4px 0 14px}
+  .ring-wrap{position:relative;width:min(248px,68vw);aspect-ratio:1;margin:0 auto}
+  .ring-wrap svg{width:100%;height:100%;transform:rotate(-90deg)}
+  .ring-track{fill:none;stroke:var(--surface2);stroke-width:11}
+  .ring-bar{fill:none;stroke:var(--brand);stroke-width:11;stroke-linecap:round;transition:stroke-dashoffset .3s linear,stroke .3s}
+  .ring-center{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+  .countdown{font-size:clamp(44px,13vw,60px);font-weight:700;line-height:1.05;font-variant-numeric:tabular-nums;letter-spacing:.01em}
+  .ring-center .at{color:var(--muted);font-size:14px}
+  .hero .session{color:var(--muted);font-size:14px;margin:16px 0 0}
+  .hero .session strong{color:var(--ink);font-variant-numeric:tabular-nums}
+
+  /* reminder cards */
+  .cards{display:grid;gap:14px;margin-top:16px}
+  @media (min-width:720px){.cards{grid-template-columns:repeat(3,1fr)}}
+  .card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:18px;box-shadow:var(--shadow)}
+  .card-head{display:flex;align-items:center;gap:12px}
+  .icon-badge{width:48px;height:48px;border-radius:50%;display:grid;place-items:center;flex:none}
+  .icon-badge svg{width:27px;height:27px}
+  .card[data-id="eye"] .icon-badge{background:var(--eye-soft);color:var(--eye)}
+  .card[data-id="move"] .icon-badge{background:var(--move-soft);color:var(--move)}
+  .card[data-id="water"] .icon-badge{background:var(--water-soft);color:var(--water)}
+  .card h2{font-size:18px;margin:0}
+  .card .every{color:var(--muted);font-size:13px;margin:0}
+  .card .desc{color:var(--muted);font-size:14px;margin:12px 0 0}
+  @media (min-width:720px){.card .desc{min-height:44px}}
+  .card .remain-row{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-top:14px}
+  .card .remain{font-size:30px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.1}
+  .card .remain small{font-size:13px;color:var(--muted);font-weight:500}
+  .snooze-chip{display:none;font-size:12px;font-weight:600;padding:3px 9px;border-radius:999px;background:var(--move-soft);color:var(--move)}
+  .snooze-chip.on{display:inline-block}
+  .bar{height:8px;border-radius:99px;background:var(--surface2);overflow:hidden;margin-top:10px}
+  .bar i{display:block;height:100%;width:0;border-radius:99px;transition:width .3s linear}
+  .card[data-id="eye"] .bar i{background:var(--eye)}
+  .card[data-id="move"] .bar i{background:var(--move)}
+  .card[data-id="water"] .bar i{background:var(--water)}
+  .card .done-line{display:flex;justify-content:space-between;gap:8px;color:var(--muted);font-size:13px;margin-top:12px}
+  .card .done-line strong{color:var(--ink);font-variant-numeric:tabular-nums}
+
+  /* stats */
+  .stats{
+    margin-top:16px;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);
+    padding:16px 18px;display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;box-shadow:var(--shadow);
+  }
+  .stats .big{font-size:17px;font-weight:700}
+  .stats .big span{font-size:30px;font-variant-numeric:tabular-nums;color:var(--brand)}
+  .stats .breakdown{color:var(--muted);font-size:14px;text-align:right;font-variant-numeric:tabular-nums}
+
+  /* settings */
+  details.settings{margin-top:16px;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow)}
+  details.settings summary{
+    list-style:none;cursor:pointer;padding:16px 18px;font-weight:700;font-size:16px;min-height:52px;
+    display:flex;align-items:center;justify-content:space-between;gap:10px;
+  }
+  details.settings summary::-webkit-details-marker{display:none}
+  details.settings summary .chev{color:var(--muted);transition:transform .2s;flex:none}
+  details.settings[open ] summary .chev{transform:rotate(180deg)}
+  .settings-body{padding:2px 18px 20px;border-top:1px solid var(--line)}
+  .settings-body h3{font-size:14px;color:var(--muted);margin:18px 0 10px;font-weight:600}
+  .interval-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:9px 0}
+  .interval-row label{font-size:15px}
+  .interval-input{display:flex;align-items:center;gap:7px;color:var(--muted);font-size:14px}
+  .interval-input input{
+    width:76px;min-height:44px;text-align:center;font-size:17px;font-variant-numeric:tabular-nums;
+    border:1px solid var(--line);border-radius:12px;background:var(--surface2);padding:6px;
+  }
+  .btn{
+    border:1px solid var(--line);background:var(--surface2);border-radius:14px;padding:10px 18px;
+    font-size:15px;font-weight:600;display:inline-flex;align-items:center;justify-content:center;gap:8px;
+  }
+  .btn:active{transform:translateY(1px)}
+  .btn.primary{background:var(--brand);border-color:var(--brand);color:var(--brand-ink)}
+  .btn.wide{width:100%}
+  .settings-actions{display:grid;gap:10px;margin-top:14px}
+  @media (min-width:560px){.settings-actions{grid-template-columns:1fr 1fr}}
+  .save-msg{color:var(--brand);font-size:14px;min-height:22px;margin:8px 0 0}
+  .toggle-row{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:10px 0;cursor:pointer;min-height:52px}
+  .toggle-row .t-title{font-size:15px}
+  .toggle-row .t-sub{display:block;color:var(--muted);font-size:13px}
+  .switch{position:relative;flex:none;width:52px;height:32px}
+  .switch input{position:absolute;inset:0;opacity:0;margin:0;cursor:pointer;min-height:32px}
+  .switch .track{position:absolute;inset:0;border-radius:99px;background:var(--line);transition:background .2s;pointer-events:none}
+  .switch .track::after{content:"";position:absolute;top:3px;left:3px;width:26px;height:26px;border-radius:50%;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.25);transition:left .2s}
+  .switch input:checked + .track{background:var(--brand)}
+  .switch input:checked + .track::after{left:23px}
+  .switch input:focus-visible + .track{outline:3px solid var(--eye);outline-offset:2px}
+  .notif-status{color:var(--muted);font-size:13px;margin:8px 0 0}
+
+  .limit-note{
+    margin-top:16px;border:1px dashed var(--line);border-radius:var(--radius);padding:15px 18px;
+    color:var(--muted);font-size:14px;background:transparent;
+  }
+  .limit-note strong{color:var(--ink)}
+  .limit-note p{margin:0}
+  .limit-note p + p{margin-top:8px}
+
+  /* sticky controls */
+  .controls{
+    position:fixed;left:0;right:0;bottom:0;z-index:20;
+    padding:12px 16px calc(12px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+    background:color-mix(in srgb,var(--bg) 82%,transparent);
+    -webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);
+    border-top:1px solid var(--line);
+  }
+  .controls-inner{max-width:848px;margin:0 auto;display:flex;gap:12px}
+  .controls .btn{flex:1;font-size:17px;padding:14px 18px;border-radius:16px}
+  .controls .btn.reset{flex:0 0 118px}
+
+  /* fullscreen alert */
+  .alert-overlay{
+    position:fixed;inset:0;z-index:50;display:none;overflow-y:auto;
+    background:linear-gradient(180deg,var(--brand-soft),var(--bg) 55%);
+    padding:calc(22px + env(safe-area-inset-top,0px)) 18px calc(22px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+  }
+  .alert-overlay.open{display:block}
+  .alert-box{max-width:560px;margin:0 auto;min-height:100%;display:flex;flex-direction:column;justify-content:center}
+  .alert-kicker{color:var(--brand);font-weight:700;font-size:14px;margin:0;text-align:center}
+  .alert-title{font-size:clamp(30px,8vw,40px);margin:6px 0 4px;text-align:center;line-height:1.25}
+  .alert-sub{color:var(--muted);text-align:center;margin:0 0 20px}
+  .alert-items{display:grid;gap:12px}
+  .alert-item{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:16px 18px;display:flex;gap:14px;box-shadow:var(--shadow)}
+  .alert-item h3{margin:0 0 4px;font-size:18px}
+  .alert-item p{margin:0;color:var(--muted);font-size:15px}
+  .guide{margin-top:18px;background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:16px 18px;text-align:center;display:none}
+  .guide.on{display:block}
+  .guide .g-text{font-size:16px;font-weight:600;margin:0}
+  .guide .g-count{font-size:38px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.2}
+  .guide .bar{margin-top:8px}
+  .guide .bar i{background:var(--brand)}
+  .alert-actions{display:grid;gap:12px;margin-top:22px}
+  .alert-actions .btn{font-size:18px;padding:16px;border-radius:16px}
+  .alert-actions .btn.snooze{background:var(--surface)}
+  .test-badge{display:none;margin:0 auto 12px;padding:4px 14px;border-radius:999px;background:var(--move-soft);color:var(--move);font-weight:700;font-size:13px;width:fit-content}
+  .test-badge.on{display:block}
+
+  @media (prefers-reduced-motion: reduce){
+    .ring-bar,.bar i,.btn:active{transition:none;transform:none}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div>
+      <h1>起来一下</h1>
+      <p class="sub">久坐提醒：远眺 · 起身活动 · 喝水，三个计时同时走</p>
+    </div>
+    <span class="status-pill" id="statusPill"><span class="status-dot"></span><span id="statusText">还没开始</span></span>
+  </header>
+  <p class="phone-clock">手机时间 <strong id="phoneClock">--:--:--</strong> · 计时按手机系统时间走，切后台回来会自动对齐</p>
+
+  <section class="hero" aria-label="下一次提醒">
+    <p class="next-label">下一次提醒</p>
+    <p class="next-name" id="nextName">远眺远方</p>
+    <div class="ring-wrap">
+      <svg viewBox="0 0 200 200" aria-hidden="true">
+        <circle class="ring-track" cx="100" cy="100" r="88"></circle>
+        <circle class="ring-bar" id="ringBar" cx="100" cy="100" r="88"></circle>
+      </svg>
+      <div class="ring-center">
+        <div class="countdown" id="nextCountdown">20:00</div>
+        <div class="at" id="nextAt">点下方「开始」后计时</div>
+      </div>
+    </div>
+    <p class="session" id="sessionLine">开始后，这里会记你这一轮坐了多久。</p>
+  </section>
+
+  <section class="cards" aria-label="三种提醒">
+    <article class="card" data-id="eye">
+      <div class="card-head">
+        <span class="icon-badge" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="3.2"/></svg>
+        </span>
+        <div><h2>远眺远方</h2><p class="every" data-role="every">每 20 分钟</p></div>
+      </div>
+      <p class="desc">让眼睛从屏幕上移开，看向远处放松睫状肌。</p>
+      <div class="remain-row">
+        <div class="remain"><span data-role="remain">20:00</span> <small>后提醒</small></div>
+        <span class="snooze-chip" data-role="snooze">已延后 5 分钟</span>
+      </div>
+      <div class="bar" aria-hidden="true"><i data-role="bar"></i></div>
+      <div class="done-line"><span>今天完成 <strong data-role="count">0</strong> 次</span><span data-role="last"></span></div>
+    </article>
+
+    <article class="card" data-id="move">
+      <div class="card-head">
+        <span class="icon-badge" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="4.6" r="2.1"/><path d="M12 8v5"/><path d="M5.5 5.5 12 9l6.5-3.5"/><path d="M12 13l-3.4 7"/><path d="M12 13l3.4 7"/></svg>
+        </span>
+        <div><h2>站起来活动肩颈</h2><p class="every" data-role="every">每 45 分钟</p></div>
+      </div>
+      <p class="desc">离开椅子站一站，耸肩、绕肩、慢慢转头。</p>
+      <div class="remain-row">
+        <div class="remain"><span data-role="remain">45:00</span> <small>后提醒</small></div>
+        <span class="snooze-chip" data-role="snooze">已延后 5 分钟</span>
+      </div>
+      <div class="bar" aria-hidden="true"><i data-role="bar"></i></div>
+      <div class="done-line"><span>今天完成 <strong data-role="count">0</strong> 次</span><span data-role="last"></span></div>
+    </article>
+
+    <article class="card" data-id="water">
+      <div class="card-head">
+        <span class="icon-badge" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.2c2.8 3.6 5.8 7.3 5.8 10.6a5.8 5.8 0 1 1-11.6 0C6.2 10.5 9.2 6.8 12 3.2Z"/><path d="M9.4 14.2a2.8 2.8 0 0 0 2.2 3.2"/></svg>
+        </span>
+        <div><h2>喝一杯水</h2><p class="every" data-role="every">每 60 分钟</p></div>
+      </div>
+      <p class="desc">起身接杯水，慢慢喝完，顺便走两步。</p>
+      <div class="remain-row">
+        <div class="remain"><span data-role="remain">60:00</span> <small>后提醒</small></div>
+        <span class="snooze-chip" data-role="snooze">已延后 5 分钟</span>
+      </div>
+      <div class="bar" aria-hidden="true"><i data-role="bar"></i></div>
+      <div class="done-line"><span>今天完成 <strong data-role="count">0</strong> 次</span><span data-role="last"></span></div>
+    </article>
+  </section>
+
+  <section class="stats" aria-label="今日统计">
+    <div>
+      <div class="big">今天一共完成 <span id="totalCount">0</span> 次</div>
+    </div>
+    <div class="breakdown" id="breakdown">远眺 0 · 活动 0 · 喝水 0</div>
+  </section>
+
+  <details class="settings" id="settings">
+    <summary>设置：间隔、声音与通知
+      <svg class="chev" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+    </summary>
+    <div class="settings-body">
+      <h3>提醒间隔（分钟）</h3>
+      <div class="interval-row">
+        <label for="int-eye">远眺远方</label>
+        <span class="interval-input"><input id="int-eye" aria-label="远眺远方间隔（分钟）" type="number" inputmode="numeric" min="1" max="240" step="1" value="20"> 分钟</span>
+      </div>
+      <div class="interval-row">
+        <label for="int-move">站起来活动肩颈</label>
+        <span class="interval-input"><input id="int-move" aria-label="站起来活动肩颈间隔（分钟）" type="number" inputmode="numeric" min="1" max="240" step="1" value="45"> 分钟</span>
+      </div>
+      <div class="interval-row">
+        <label for="int-water">喝一杯水</label>
+        <span class="interval-input"><input id="int-water" aria-label="喝一杯水间隔（分钟）" type="number" inputmode="numeric" min="1" max="240" step="1" value="60"> 分钟</span>
+      </div>
+      <div class="settings-actions">
+        <button class="btn primary" id="saveIntervals" type="button">保存间隔</button>
+        <button class="btn" id="testBtn" type="button">测试提醒（看看效果）</button>
+      </div>
+      <p class="save-msg" id="saveMsg" role="status"></p>
+
+      <h3>提醒方式</h3>
+      <label class="toggle-row">
+        <span><span class="t-title">提示音</span><span class="t-sub">到时间时响一声柔和的提示音</span></span>
+        <span class="switch"><input type="checkbox" id="soundToggle" aria-label="提示音" checked><span class="track"></span></span>
+      </label>
+      <label class="toggle-row">
+        <span><span class="t-title">震动</span><span class="t-sub">手机支持时震动提醒（iPhone 网页通常不支持）</span></span>
+        <span class="switch"><input type="checkbox" id="vibrateToggle" aria-label="震动" checked><span class="track"></span></span>
+      </label>
+      <label class="toggle-row">
+        <span><span class="t-title">保持屏幕常亮</span><span class="t-sub">计时中不让屏幕自动熄灭，提醒更准时（更耗电）</span></span>
+        <span class="switch"><input type="checkbox" id="wakeToggle" aria-label="保持屏幕常亮"><span class="track"></span></span>
+      </label>
+      <div class="settings-actions">
+        <button class="btn" id="notifBtn" type="button">开启系统通知</button>
+      </div>
+      <p class="notif-status" id="wakeStatus"></p>
+      <p class="notif-status" id="notifStatus"></p>
+    </div>
+  </details>
+
+  <div class="limit-note">
+    <p><strong>添加到手机桌面：</strong>用 Safari 打开这个页面，点底部的「分享」按钮，选「添加到主屏幕」，再点「添加」。之后桌面上就有「起来一下」的图标，点开就是全屏，像 App 一样用。</p>
+    <ol class="home-steps">
+      <li>Safari 打开本页 → 点「分享」</li>
+      <li>下滑找到「添加到主屏幕」</li>
+      <li>点右上角「添加」</li>
+    </ol>
+  </div>
+
+  <div class="limit-note">
+    <p><strong>先说清一个限制：</strong>这是网页版，需要保持这个页面打开着计时。锁屏或切到后台太久，iPhone 可能会把提醒推迟到你回来时才弹——回来的一瞬间会立刻按手机时间重算，错过的提醒马上补弹，撞在一起的合并成一次。就算页面被系统杀掉后台或被刷新，重新打开也会恢复之前的计时（暂停状态和间隔设置也一样），不会从头开始；恢复时已经过期的提醒会立刻合并补弹。</p>
+    <p>网页没法在 iPhone 锁屏界面显示倒计时小组件，也没法像闹钟那样锁屏准时响。锁屏倒计时和真闹钟需要原生 iOS App，用 Live Activity / WidgetKit 才能做。想让提醒更准时，可以在设置里打开「保持屏幕常亮」和「系统通知」。</p>
+  </div>
+</div>
+
+<div class="controls">
+  <div class="controls-inner">
+    <button class="btn primary" id="mainBtn" type="button">开始计时</button>
+    <button class="btn reset" id="resetBtn" type="button">重置</button>
+  </div>
+</div>
+
+<div class="alert-overlay" id="alertOverlay" role="alertdialog" aria-modal="true" aria-labelledby="alertTitle">
+  <div class="alert-box">
+    <span class="test-badge" id="testBadge">测试提醒</span>
+    <p class="alert-kicker" id="alertKicker">到时间了</p>
+    <h2 class="alert-title" id="alertTitle">远眺远方</h2>
+    <p class="alert-sub" id="alertSub">做完再回来，计时会自己接着走。</p>
+    <div class="alert-items" id="alertItems"></div>
+    <div class="guide" id="guide">
+      <p class="g-text" id="guideText">看向远处……</p>
+      <div class="g-count" id="guideCount">20</div>
+      <div class="bar" aria-hidden="true"><i id="guideBar"></i></div>
+    </div>
+    <div class="alert-actions">
+      <button class="btn primary" id="doneBtn" type="button">做好了</button>
+      <button class="btn snooze" id="snoozeBtn" type="button">5 分钟后提醒我</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+  "use strict";
+  var SNOOZE_MS = 5 * 60 * 1000;
+
+  var REMINDERS = [
+    { id:"eye",   name:"远眺远方",       short:"远眺", interval:20, color:"var(--eye)",
+      how:"看向 6 米以外的地方（窗外、走廊尽头都行），保持 20 秒，顺便多眨几下眼。",
+      icon:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="3.2"/></svg>' },
+    { id:"move",  name:"站起来活动肩颈", short:"活动", interval:45, color:"var(--move)",
+      how:"站起来约 1 分钟：耸肩 5 次、双肩向后绕圈、慢慢左右转头，再走两步。",
+      icon:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="4.6" r="2.1"/><path d="M12 8v5"/><path d="M5.5 5.5 12 9l6.5-3.5"/><path d="M12 13l-3.4 7"/><path d="M12 13l3.4 7"/></svg>' },
+    { id:"water", name:"喝一杯水",       short:"喝水", interval:60, color:"var(--water)",
+      how:"喝约 200 毫升水（一小杯），慢慢喝，别一口气灌完。",
+      icon:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.2c2.8 3.6 5.8 7.3 5.8 10.6a5.8 5.8 0 1 1-11.6 0C6.2 10.5 9.2 6.8 12 3.2Z"/><path d="M9.4 14.2a2.8 2.8 0 0 0 2.2 3.2"/></svg>' }
+  ];
+
+  REMINDERS.forEach(function(r){
+    r.cycleMs = r.interval * 60000;
+    r.remainingMs = r.cycleMs;
+    r.dueAt = null;
+    r.snoozed = false;
+    r.count = 0;
+    r.lastDone = null;
+    var card = document.querySelector('.card[data-id="' + r.id + '"]');
+    r.el = {
+      every: card.querySelector('[data-role="every"]'),
+      remain: card.querySelector('[data-role="remain"]'),
+      bar: card.querySelector('[data-role="bar"]'),
+      count: card.querySelector('[data-role="count"]'),
+      last: card.querySelector('[data-role="last"]'),
+      snooze: card.querySelector('[data-role="snooze"]')
+    };
+  });
+  function byId(id){ for (var i=0;i<REMINDERS.length;i++) if (REMINDERS[i].id===id) return REMINDERS[i]; return null; }
+
+  /* ---------- 今日完成次数：按日期存 localStorage，跨天清零 ---------- */
+  var COUNTS_STORAGE_KEY = "jian-kang-ti-xing:today-counts:v1";
+  function todayKey(){
+    var d = new Date();
+    function p(n){ return (n<10?"0":"")+n; }
+    return d.getFullYear() + "-" + p(d.getMonth()+1) + "-" + p(d.getDate());
+  }
+  var countsDate = todayKey();
+  function saveCounts(){
+    try{
+      var counts = {}, lastDone = {};
+      REMINDERS.forEach(function(r){ counts[r.id] = r.count; lastDone[r.id] = r.lastDone; });
+      localStorage.setItem(COUNTS_STORAGE_KEY, JSON.stringify({
+        date: countsDate, counts: counts, lastDone: lastDone
+      }));
+    }catch(e){}
+  }
+  function loadCounts(){
+    try{
+      var raw = localStorage.getItem(COUNTS_STORAGE_KEY);
+      var data = raw ? JSON.parse(raw) : null;
+      if (data && data.date === countsDate && data.counts){
+        REMINDERS.forEach(function(r){
+          var n = Math.floor(Number(data.counts[r.id]));
+          r.count = (isFinite(n) && n > 0) ? n : 0;
+          var t = data.lastDone ? Number(data.lastDone[r.id]) : NaN;
+          r.lastDone = (isFinite(t) && t > 0) ? t : null;
+        });
+      } else {
+        // 没有记录，或记录是前一天的：从今天的 0 开始，并覆盖旧记录
+        saveCounts();
+      }
+    }catch(e){}
+  }
+  function ensureCountsForToday(){
+    var key = todayKey();
+    if (key !== countsDate){
+      countsDate = key;
+      REMINDERS.forEach(function(r){ r.count = 0; r.lastDone = null; });
+      saveCounts();
+    }
+  }
+  loadCounts();
+
+  var mode = "idle";               // idle | running | paused
+  var alertState = null;           // { ids:[], test:bool, guideEndsAt, guideTotalMs, guideDone }
+  var sessionAccumMs = 0, runningSince = null;
+
+  /* ---------- 运行状态持久化：被系统杀后台 / 刷新后恢复 ----------
+     保存运行/暂停状态、每个提醒的到期时间（绝对时间戳）、暂停时
+     的剩余时间和间隔设置。重新打开时按原到期时间接着走；恢复时
+     已经过期的提醒会在首次 tick 时合并补弹（见页面底部）。 */
+  var STATE_STORAGE_KEY = "jian-kang-ti-xing:timer-state:v1";
+  function saveState(){
+    try{
+      var now = Date.now();
+      var intervals = {}, reminders = {};
+      REMINDERS.forEach(function(r){
+        intervals[r.id] = r.interval;
+        reminders[r.id] = {
+          dueAt: r.dueAt,
+          remainingMs: remainingOf(r, now),
+          cycleMs: r.cycleMs,
+          snoozed: !!r.snoozed
+        };
+      });
+      localStorage.setItem(STATE_STORAGE_KEY, JSON.stringify({
+        version: 1,
+        mode: mode,
+        intervals: intervals,
+        reminders: reminders,
+        sessionAccumMs: sessionAccumMs,
+        runningSince: runningSince,
+        savedAt: now
+      }));
+    }catch(e){}
+  }
+  function restoreState(){
+    var data;
+    try{
+      var raw = localStorage.getItem(STATE_STORAGE_KEY);
+      if (!raw) return;
+      data = JSON.parse(raw);
+    }catch(e){ return; }
+    if (!data || (data.mode !== "idle" && data.mode !== "running" && data.mode !== "paused")) return;
+    var now = Date.now();
+    REMINDERS.forEach(function(r){
+      var iv = data.intervals ? parseInt(data.intervals[r.id], 10) : NaN;
+      if (isFinite(iv)) r.interval = Math.max(1, Math.min(240, iv));
+      var saved = data.reminders ? data.reminders[r.id] : null;
+      r.snoozed = !!(saved && saved.snoozed);
+      var cycle = saved ? Number(saved.cycleMs) : NaN;
+      r.cycleMs = (r.snoozed && isFinite(cycle) && cycle > 0) ? cycle : r.interval * 60000;
+      var remaining = saved ? Number(saved.remainingMs) : NaN;
+      r.remainingMs = (isFinite(remaining) && remaining >= 0)
+        ? Math.min(remaining, r.cycleMs) : r.cycleMs;
+      if (data.mode === "running"){
+        var due = saved ? Number(saved.dueAt) : NaN;
+        // 到期时间是绝对时间戳：原样恢复，不从头计时
+        r.dueAt = (isFinite(due) && due > 0) ? due : now + r.remainingMs;
+        r.remainingMs = Math.max(0, r.dueAt - now);
+      } else {
+        r.dueAt = null;
+        if (data.mode === "idle"){
+          r.snoozed = false;
+          r.cycleMs = r.interval * 60000;
+          r.remainingMs = r.cycleMs;
+        }
+        // paused：remainingMs 已按保存值恢复，继续时从这里接着走
+      }
+      r.el.every.textContent = "每 " + r.interval + " 分钟";
+      var input = $("int-" + r.id);
+      if (input) input.value = r.interval;
+    });
+    mode = data.mode;
+    var accum = Number(data.sessionAccumMs);
+    sessionAccumMs = (isFinite(accum) && accum > 0) ? accum : 0;
+    var since = Number(data.runningSince);
+    runningSince = (mode === "running")
+      ? ((isFinite(since) && since > 0 && since <= now) ? since : now)
+      : null;
+  }
+
+  var $ = function(id){ return document.getElementById(id); };
+  var statusPill=$("statusPill"), statusText=$("statusText"), phoneClock=$("phoneClock"),
+      nextName=$("nextName"), nextCountdown=$("nextCountdown"), nextAt=$("nextAt"),
+      ringBar=$("ringBar"), sessionLine=$("sessionLine"),
+      mainBtn=$("mainBtn"), resetBtn=$("resetBtn"),
+      totalCount=$("totalCount"), breakdown=$("breakdown"),
+      overlay=$("alertOverlay"), alertTitle=$("alertTitle"), alertSub=$("alertSub"),
+      alertKicker=$("alertKicker"), alertItems=$("alertItems"), testBadge=$("testBadge"),
+      guide=$("guide"), guideText=$("guideText"), guideCount=$("guideCount"), guideBar=$("guideBar"),
+      doneBtn=$("doneBtn"), snoozeBtn=$("snoozeBtn");
+
+  var RING_C = 2 * Math.PI * 88;
+  ringBar.style.strokeDasharray = RING_C;
+  ringBar.style.strokeDashoffset = RING_C;
+
+  /* ---------- formatting ---------- */
+  function fmt(ms){
+    var s = Math.max(0, Math.ceil(ms/1000));
+    var h = Math.floor(s/3600), m = Math.floor((s%3600)/60), sec = s%60;
+    function p(n){ return (n<10?"0":"")+n; }
+    if (s <= 3600) return p(Math.floor(s/60))+":"+p(sec);
+    return h+":"+p(m)+":"+p(sec);
+  }
+  function fmtClock(ts){
+    var d=new Date(ts);
+    function p(n){ return (n<10?"0":"")+n; }
+    return p(d.getHours())+":"+p(d.getMinutes());
+  }
+  function fmtDur(ms){
+    var m = Math.floor(ms/60000);
+    if (m<1) return "不到 1 分钟";
+    if (m<60) return m+" 分钟";
+    return Math.floor(m/60)+" 小时 "+(m%60)+" 分钟";
+  }
+
+  /* ---------- sound / vibration / notification / wake lock ---------- */
+  var audioCtx = null;
+  function ensureAudio(){
+    try{
+      if (!audioCtx) audioCtx = new (window.AudioContext||window.webkitAudioContext)();
+      if (audioCtx.state === "suspended") audioCtx.resume();
+    }catch(e){ audioCtx = null; }
+  }
+  function tone(freq, startOffset, dur){
+    if (!audioCtx) return;
+    var t = audioCtx.currentTime + startOffset;
+    var osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
+    osc.type = "sine"; osc.frequency.value = freq;
+    gain.gain.setValueAtTime(0.0001, t);
+    gain.gain.exponentialRampToValueAtTime(0.22, t+0.03);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t+dur);
+    osc.connect(gain); gain.connect(audioCtx.destination);
+    osc.start(t); osc.stop(t+dur+0.05);
+  }
+  function playChime(){
+    if (!$("soundToggle").checked) return;
+    ensureAudio();
+    tone(784,0,0.5); tone(988,0.18,0.5); tone(1319,0.36,0.7);
+  }
+  function playDoneTone(){
+    if (!$("soundToggle").checked) return;
+    ensureAudio();
+    tone(988,0,0.4); tone(1319,0.16,0.6);
+  }
+  function vibrate(){
+    if (!$("vibrateToggle").checked) return;
+    try{ if (navigator.vibrate) navigator.vibrate([220,110,220,110,320]); }catch(e){}
+  }
+  function notify(title, body){
+    try{
+      if ("Notification" in window && Notification.permission === "granted"){
+        new Notification(title, { body: body });
+      }
+    }catch(e){}
+  }
+  var wakeLock = null;
+  function updateWakeLock(){
+    var want = $("wakeToggle").checked && mode === "running";
+    var ws = $("wakeStatus");
+    if ($("wakeToggle").checked && !navigator.wakeLock){
+      ws.textContent = "这个浏览器不支持保持屏幕常亮，已自动跳过，不影响计时。";
+    } else if ($("wakeToggle").checked && mode !== "running"){
+      ws.textContent = "已打开保持屏幕常亮，开始计时后生效。";
+    } else {
+      ws.textContent = "";
+    }
+    if (want && !wakeLock && navigator.wakeLock){
+      navigator.wakeLock.request("screen").then(function(lock){
+        wakeLock = lock;
+        lock.addEventListener("release", function(){ wakeLock = null; });
+      }).catch(function(){ wakeLock = null; });
+    } else if (!want && wakeLock){
+      try{ wakeLock.release(); }catch(e){}
+      wakeLock = null;
+    }
+  }
+
+  /* ---------- core timer ---------- */
+  function remainingOf(r, now){
+    if (mode === "running" && r.dueAt) return Math.max(0, r.dueAt - now);
+    return r.remainingMs;
+  }
+  function sessionMs(now){
+    return sessionAccumMs + (mode==="running" && runningSince ? now-runningSince : 0);
+  }
+
+  function startAll(now){
+    REMINDERS.forEach(function(r){
+      r.cycleMs = r.interval*60000;
+      r.remainingMs = r.cycleMs;
+      r.dueAt = now + r.cycleMs;
+      r.snoozed = false;
+    });
+    sessionAccumMs = 0; runningSince = now; mode = "running";
+    saveState();
+  }
+  function pauseAll(now){
+    REMINDERS.forEach(function(r){ r.remainingMs = remainingOf(r, now); r.dueAt = null; });
+    sessionAccumMs = sessionMs(now); runningSince = null; mode = "paused";
+    saveState();
+  }
+  function resumeAll(now){
+    REMINDERS.forEach(function(r){ r.dueAt = now + r.remainingMs; });
+    runningSince = now; mode = "running";
+    saveState();
+  }
+  function resetAll(){
+    REMINDERS.forEach(function(r){
+      r.cycleMs = r.interval*60000; r.remainingMs = r.cycleMs; r.dueAt = null; r.snoozed = false;
+    });
+    sessionAccumMs = 0; runningSince = null; mode = "idle";
+    closeAlert();
+    saveState();
+  }
+
+  /* ---------- alert ---------- */
+  function guidePlan(ids){
+    if (ids.indexOf("move") >= 0) return { totalMs: 60000, phases:[
+      { until: 40000, text:"站起来：耸肩、绕肩、慢慢转头……" },
+      { until: 0,     text:"再走两步，活动一下腿……" } ] };
+    if (ids.indexOf("eye") >= 0) return { totalMs: 20000, phases:[
+      { until: 0, text:"看向 6 米以外，眼睛放松……" } ] };
+    return null;
+  }
+  function openAlert(ids, isTest){
+    var now = Date.now();
+    alertState = { ids: ids.slice(), test: !!isTest, guideEndsAt:null, guideTotalMs:0, guideDone:false, phases:null, lastChimeAt:now };
+    renderAlert();
+    overlay.classList.add("open");
+    document.body.style.overflow = "hidden";
+    playChime(); vibrate();
+    if (!isTest){
+      var names = ids.map(function(id){ return byId(id).name; }).join("、");
+      notify("起来一下：" + names, ids.map(function(id){ return byId(id).how; }).join(" "));
+    }
+    if (!isTest){
+      var plan = guidePlan(ids);
+      if (plan){
+        alertState.guideTotalMs = plan.totalMs;
+        alertState.phases = plan.phases;
+        alertState.guideEndsAt = now + plan.totalMs;
+        guide.classList.add("on");
+      } else {
+        guide.classList.remove("on");
+      }
+    } else {
+      guide.classList.remove("on");
+    }
+    doneBtn.focus();
+  }
+  function mergeIntoAlert(ids){
+    var added = false;
+    ids.forEach(function(id){
+      if (alertState.ids.indexOf(id) < 0){ alertState.ids.push(id); added = true; }
+    });
+    if (added){
+      renderAlert();
+      alertState.lastChimeAt = Date.now();
+      playChime(); vibrate();
+      var plan = guidePlan(alertState.ids);
+      if (plan && !alertState.guideEndsAt && !alertState.guideDone){
+        alertState.guideTotalMs = plan.totalMs;
+        alertState.phases = plan.phases;
+        alertState.guideEndsAt = Date.now() + plan.totalMs;
+        guide.classList.add("on");
+      }
+    }
+  }
+  function renderAlert(){
+    var ids = alertState.ids;
+    testBadge.classList.toggle("on", alertState.test);
+    alertKicker.textContent = alertState.test ? "这是测试，不会计数，也不会打乱计时" : "到时间了";
+    if (ids.length === 1){
+      alertTitle.textContent = byId(ids[0]).name;
+      alertSub.textContent = "做完再回来，计时会自己接着走。";
+    } else {
+      alertTitle.textContent = ids.length + " 件事一起做";
+      alertSub.textContent = "这几个提醒撞在一起了，合并成一次，省得连弹。";
+    }
+    alertItems.innerHTML = ids.map(function(id){
+      var r = byId(id);
+      return '<div class="alert-item">' +
+        '<span class="icon-badge" style="background:var(--surface2);color:' + r.color + '" aria-hidden="true">' + r.icon + '</span>' +
+        '<div><h3>' + r.name + '</h3><p>' + r.how + '</p></div></div>';
+    }).join("");
+    snoozeBtn.textContent = alertState.test ? "关闭测试" : "5 分钟后提醒我";
+    doneBtn.textContent = alertState.test ? "知道了" : "做好了";
+  }
+  function closeAlert(){
+    alertState = null;
+    overlay.classList.remove("open");
+    document.body.style.overflow = "";
+    guide.classList.remove("on");
+  }
+  function resolveAlert(snooze){
+    if (!alertState) return;
+    var now = Date.now();
+    if (!alertState.test){
+      ensureCountsForToday();
+      alertState.ids.forEach(function(id){
+        var r = byId(id);
+        if (snooze){
+          r.cycleMs = SNOOZE_MS; r.snoozed = true;
+        } else {
+          r.cycleMs = r.interval*60000; r.snoozed = false;
+          r.count += 1; r.lastDone = now;
+        }
+        r.remainingMs = r.cycleMs;
+        r.dueAt = (mode === "running") ? now + r.cycleMs : null;
+      });
+      saveCounts();
+      saveState();
+    }
+    closeAlert();
+    render();
+  }
+  doneBtn.addEventListener("click", function(){ resolveAlert(false); });
+  snoozeBtn.addEventListener("click", function(){ resolveAlert(true); });
+
+  /* ---------- render ---------- */
+  function render(){
+    var now = Date.now();
+    var d = new Date(now);
+    function p2(n){ return (n<10?"0":"")+n; }
+    phoneClock.textContent = p2(d.getHours())+":"+p2(d.getMinutes())+":"+p2(d.getSeconds());
+
+    statusPill.className = "status-pill" + (mode==="running" ? " running" : mode==="paused" ? " paused" : "");
+    statusText.textContent = mode==="running" ? "计时中" : mode==="paused" ? "已暂停" : "还没开始";
+    mainBtn.textContent = mode==="running" ? "暂停" : mode==="paused" ? "继续计时" : "开始计时";
+
+    var sorted = REMINDERS.slice().sort(function(a,b){ return remainingOf(a,now)-remainingOf(b,now); });
+    var next = sorted[0];
+    var nextMs = remainingOf(next, now);
+    var tied = sorted.filter(function(r){ return Math.abs(remainingOf(r,now)-nextMs) < 1000; });
+    nextName.textContent = tied.map(function(r){ return r.name; }).join(" + ");
+    nextCountdown.textContent = fmt(nextMs);
+    ringBar.style.stroke = next.color;
+    var frac = next.cycleMs > 0 ? Math.min(1, Math.max(0, 1 - nextMs/next.cycleMs)) : 0;
+    ringBar.style.strokeDashoffset = RING_C * (1 - frac);
+    if (mode === "running") nextAt.textContent = "约 " + fmtClock(now + nextMs) + " 提醒" + (next.snoozed ? "（已延后）" : "");
+    else if (mode === "paused") nextAt.textContent = "已暂停，点「继续计时」接着走";
+    else nextAt.textContent = "点下方「开始计时」后开始";
+
+    if (mode === "idle"){
+      sessionLine.textContent = "开始后，这里会记你这一轮坐了多久。";
+    } else {
+      sessionLine.innerHTML = "这一轮已坐 <strong>" + fmtDur(sessionMs(now)) + "</strong>" +
+        (mode==="paused" ? "（暂停中，不往上加）" : "");
+    }
+
+    REMINDERS.forEach(function(r){
+      var ms = remainingOf(r, now);
+      r.el.remain.textContent = fmt(ms);
+      r.el.bar.style.width = (r.cycleMs>0 ? Math.min(100, Math.max(0,(1-ms/r.cycleMs)*100)) : 0) + "%";
+      r.el.count.textContent = r.count;
+      r.el.last.textContent = r.lastDone ? "上次 " + fmtClock(r.lastDone) : "";
+      r.el.snooze.classList.toggle("on", r.snoozed);
+    });
+
+    var total = REMINDERS.reduce(function(s,r){ return s+r.count; }, 0);
+    totalCount.textContent = total;
+    breakdown.textContent = REMINDERS.map(function(r){ return r.short+" "+r.count; }).join(" · ");
+
+    if (alertState && alertState.guideEndsAt){
+      var left = alertState.guideEndsAt - now;
+      if (left <= 0){
+        alertState.guideEndsAt = null; alertState.guideDone = true;
+        guideText.textContent = "可以回来了，做得好。";
+        guideCount.textContent = "0";
+        guideBar.style.width = "100%";
+        playDoneTone(); vibrate();
+      } else {
+        guideCount.textContent = Math.ceil(left/1000);
+        guideBar.style.width = ((1 - left/alertState.guideTotalMs)*100) + "%";
+        var phase = alertState.phases[alertState.phases.length-1];
+        for (var i=0;i<alertState.phases.length;i++){
+          if (left > alertState.phases[i].until){ phase = alertState.phases[i]; break; }
+        }
+        guideText.textContent = phase.text;
+      }
+    }
+  }
+
+  function tick(){
+    ensureCountsForToday();
+    var now = Date.now();
+    if (mode === "running"){
+      var due = REMINDERS.filter(function(r){ return r.dueAt && r.dueAt <= now; })
+                         .map(function(r){ return r.id; });
+      if (due.length){
+        if (!alertState) openAlert(due, false);
+        else if (alertState.test){ closeAlert(); openAlert(due, false); }
+        else mergeIntoAlert(due);
+      }
+    }
+    if (alertState && !alertState.test && now - alertState.lastChimeAt >= 15000){
+      alertState.lastChimeAt = now;
+      playChime(); vibrate();
+    }
+    render();
+  }
+  setInterval(tick, 250);
+
+  /* ---------- controls ---------- */
+  mainBtn.addEventListener("click", function(){
+    ensureAudio();
+    var now = Date.now();
+    if (mode === "idle") startAll(now);
+    else if (mode === "running") pauseAll(now);
+    else resumeAll(now);
+    updateWakeLock();
+    render();
+  });
+  resetBtn.addEventListener("click", function(){
+    resetAll(); updateWakeLock(); render();
+  });
+  $("wakeToggle").addEventListener("change", updateWakeLock);
+
+  $("saveIntervals").addEventListener("click", function(){
+    var now = Date.now(), changed = [];
+    REMINDERS.forEach(function(r){
+      var input = $("int-" + r.id);
+      var v = parseInt(input.value, 10);
+      if (isNaN(v)) v = r.interval;
+      v = Math.max(1, Math.min(240, v));
+      input.value = v;
+      if (v !== r.interval){
+        r.interval = v;
+        r.cycleMs = v*60000; r.remainingMs = r.cycleMs; r.snoozed = false;
+        r.dueAt = (mode === "running") ? now + r.cycleMs : null;
+        r.el.every.textContent = "每 " + v + " 分钟";
+        changed.push(r.name);
+      }
+    });
+    $("saveMsg").textContent = changed.length
+      ? "已保存：" + changed.join("、") + " 改为新间隔，并从现在重新计时。"
+      : "间隔没有变化。";
+    saveState();
+    render();
+  });
+
+  $("testBtn").addEventListener("click", function(){
+    ensureAudio();
+    if (alertState && !alertState.test) return;
+    openAlert(["eye","move","water"], true);
+  });
+
+  function refreshNotifStatus(){
+    var el = $("notifStatus"), btn = $("notifBtn");
+    if (!("Notification" in window)){
+      el.textContent = "这个浏览器不支持系统通知，提醒会以全屏弹窗 + 提示音出现。";
+      btn.disabled = true; btn.textContent = "此浏览器不支持通知";
+    } else if (Notification.permission === "granted"){
+      el.textContent = "系统通知已开启：页面在后台时也能收到一条通知。";
+      btn.textContent = "系统通知已开启";
+    } else if (Notification.permission === "denied"){
+      el.textContent = "通知已被浏览器拒绝，需要在浏览器/系统设置里手动允许这个页面发通知。";
+      btn.textContent = "通知已被拒绝";
+    } else {
+      el.textContent = "还没开启。开启后，页面在后台时也能收到通知。";
+      btn.textContent = "开启系统通知";
+    }
+  }
+  $("notifBtn").addEventListener("click", function(){
+    if (!("Notification" in window)) return;
+    ensureAudio();
+    Notification.requestPermission().then(function(p){
+      refreshNotifStatus();
+      if (p === "granted") notify("起来一下", "系统通知已开启，到时间会这样提醒你。");
+    }).catch(refreshNotifStatus);
+  });
+  refreshNotifStatus();
+
+  document.addEventListener("visibilitychange", function(){
+    if (document.hidden){ saveState(); }
+    else { updateWakeLock(); tick(); }
+  });
+  window.addEventListener("pagehide", saveState);
+  window.addEventListener("focus", function(){ updateWakeLock(); tick(); });
+  window.addEventListener("pageshow", function(){ updateWakeLock(); tick(); });
+
+  // 打开页面先恢复上次的计时（运行/暂停/间隔），再立刻 tick 一次：
+  // 恢复时已经过期的提醒会在这里合并补弹，没过期的按原到期时间走。
+  restoreState();
+  tick();
+})();
+</script>
+</body>
+</html>
