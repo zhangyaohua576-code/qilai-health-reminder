@@ -52,7 +52,7 @@ border-radius:13px; padding:14px 16px; font-size:15px}
 .spin{width:30px;height:30px;margin:0 auto 10px;border-radius:50%;
 border:3.5px solid var(--line); border-top-color:var(--accent); animation:sp.8s linear infinite}
 @keyframes sp{to{transform:rotate(360deg)}}
-.error{display:none; border:1px solid #fecdd3; background:#fff1f2; color:#9f1239;
+.error{display:none; word-break:break-all; border:1px solid #fecdd3; background:#fff1f2; color:#9f1239;
 border-radius:13px; padding:13px 14px; font-size:14px; margin-bottom:14px}
 @media (prefers-color-scheme: dark){.error{background:#2a1220; color:#fda4af; border-color:#4c1d2f}}
 .error a{color:inherit; font-weight:700}
@@ -317,7 +317,7 @@ var title = d.title || d.desc || "未命名作品";
 var author = (d.author && (d.author.name || d.author.nickname)) || d.author_name || "";
 var cover = d.cover || d.pic || d.thumbnail || "";
 var html = '<div class="meta">';
-if (cover) html += '<img class="cover" src="' + esc(cover) + '" alt="">';
+if (cover) html += '<img class="cover" referrerpolicy="no-referrer" src="' + esc(cover) + '" alt="">';
 html += '<div><h2>' + esc(title) + '</h2>';
 if (author) html += '<div class="by">作者：' + esc(author) + '</div>';
 if (d.quality) html += '<span class="tag">画质 ' + esc(d.quality) + '</span>';
@@ -333,7 +333,7 @@ if (mainVideo) videos.unshift({url: mainVideo, title: ""});
 
 videos.forEach(function(v, i){
 if (videos.length > 1) html += '<h3 class="sec">视频 ' + (i + 1) + (v.title? " · " + esc(v.title): "") + '</h3>';
-html += '<video controls playsinline preload="metadata"' +
+html += '<video controls playsinline preload="metadata" referrerpolicy="no-referrer"' +
 (cover && i === 0? ' poster="' + esc(cover) + '"': "") +
 ' src="' + esc(v.url) + '"></video>';
 html += mediaButtons(v.url, fileName(title + (videos.length > 1? "-" + (i + 1): ""), ".mp4"));
@@ -353,7 +353,7 @@ d.images.forEach(function(im){ var u = urlOf(im); if (u) images.push(u);});
 if (images.length) {
 html += '<h3 class="sec">图片（共 ' + images.length + ' 张）</h3><div class="grid">';
 images.forEach(function(u, i){
-html += '<figure><img loading="lazy" src="' + esc(u) + '" alt="">' +
+html += '<figure><img loading="lazy" referrerpolicy="no-referrer" src="' + esc(u) + '" alt="">' +
 '<button class="btn save" data-save="' + esc(u) + '" data-name="' +
 esc(fileName(title + "-" + (i + 1), ".jpg")) + '">保存这张</button></figure>';
 });
@@ -364,7 +364,7 @@ if (Array.isArray(d.live_photo) && d.live_photo.length) {
 html += '<h3 class="sec">实况照片</h3>';
 d.live_photo.forEach(function(lp, i){
 var img = lp && (lp.image || lp.img), vid = lp && lp.video;
-if (img) html += '<div class="grid"><figure><img loading="lazy" src="' + esc(img) + '" alt="">' +
+if (img) html += '<div class="grid"><figure><img loading="lazy" referrerpolicy="no-referrer" src="' + esc(img) + '" alt="">' +
 '<button class="btn save" data-save="' + esc(img) + '" data-name="' +
 esc(fileName(title + "-实况" + (i + 1), ".jpg")) + '">保存图片</button></figure></div>';
 if (vid) html += '<video controls playsinline preload="metadata" src="' + esc(vid) + '"></video>' +
