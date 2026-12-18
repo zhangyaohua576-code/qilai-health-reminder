@@ -62,6 +62,24 @@
   .status-dot{width:9px;height:9px;border-radius:50%;background:var(--muted);flex:none}
   .status-pill.running .status-dot{background:var(--brand);box-shadow:0 0 0 4px var(--brand-soft)}
   .status-pill.paused .status-dot{background:var(--move)}
+  .status-pill.resting .status-dot{background:var(--eye)}
+  button:disabled{opacity:.55;cursor:default}
+  .weekday-row{display:flex;gap:8px;flex-wrap:wrap;margin:4px 0 6px}
+  .weekday-btn{
+    width:44px;height:44px;border-radius:50%;border:1px solid var(--line);
+    background:var(--surface2);font-weight:600;padding:0;
+  }
+  .weekday-btn[aria-pressed="true"]{background:var(--brand);color:var(--brand-ink);border-color:var(--brand)}
+  .segment-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:6px 0}
+  .segment-row input[type="time"]{
+    min-height:44px;border:1px solid var(--line);border-radius:12px;background:var(--surface2);
+    padding:6px 10px;font-size:16px;font-variant-numeric:tabular-nums;
+  }
+  .segment-row .seg-del{
+    border:1px solid var(--line);background:transparent;color:var(--danger);
+    border-radius:12px;padding:8px 14px;font-size:14px;font-weight:600;
+  }
+  .add-segment{margin-top:8px}
   .phone-clock{color:var(--muted);font-size:13px;margin:-6px 2px 14px}
   .phone-clock strong{color:var(--ink);font-variant-numeric:tabular-nums;font-size:15px}
   .home-steps{margin:10px 0 0;padding-left:22px}
@@ -224,7 +242,7 @@
   <p class="phone-clock">手机时间 <strong id="phoneClock">--:--:--</strong> · 计时按手机系统时间走，切后台回来会自动对齐</p>
 
   <section class="hero" aria-label="下一次提醒">
-    <p class="next-label">下一次提醒</p>
+    <p class="next-label" id="nextLabel">下一次提醒</p>
     <p class="next-name" id="nextName">远眺远方</p>
     <div class="ring-wrap">
       <svg viewBox="0 0 200 200" aria-hidden="true">
@@ -297,10 +315,31 @@
   </section>
 
   <details class="settings" id="settings">
-    <summary>设置：间隔、声音与通知
+    <summary>设置：工作时间、间隔、声音与通知
       <svg class="chev" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
     </summary>
     <div class="settings-body">
+      <h3>工作时间段</h3>
+      <label class="toggle-row">
+        <span><span class="t-title">仅在工作时间段提醒</span><span class="t-sub">午休、晚上等非工作时段不打扰；进入工作时段自动重新计时</span></span>
+        <span class="switch"><input type="checkbox" id="scheduleToggle" aria-label="仅在工作时间段提醒" checked><span class="track"></span></span>
+      </label>
+      <div id="scheduleBody">
+        <div class="weekday-row" role="group" aria-label="选择工作日">
+          <button type="button" class="weekday-btn" data-day="1" aria-pressed="true" aria-label="星期一">一</button>
+          <button type="button" class="weekday-btn" data-day="2" aria-pressed="true" aria-label="星期二">二</button>
+          <button type="button" class="weekday-btn" data-day="3" aria-pressed="true" aria-label="星期三">三</button>
+          <button type="button" class="weekday-btn" data-day="4" aria-pressed="true" aria-label="星期四">四</button>
+          <button type="button" class="weekday-btn" data-day="5" aria-pressed="true" aria-label="星期五">五</button>
+          <button type="button" class="weekday-btn" data-day="6" aria-pressed="false" aria-label="星期六">六</button>
+          <button type="button" class="weekday-btn" data-day="0" aria-pressed="false" aria-label="星期日">日</button>
+        </div>
+        <div id="segmentList"></div>
+        <button class="btn add-segment" id="addSegment" type="button">＋ 添加时段</button>
+        <p class="notif-status" id="scheduleMsg" role="status"></p>
+      </div>
+      <p class="notif-status" id="scheduleSummary"></p>
+
       <h3>提醒间隔（分钟）</h3>
       <div class="interval-row">
         <label for="int-eye">远眺远方</label>
@@ -322,7 +361,7 @@
 
       <h3>提醒方式</h3>
       <label class="toggle-row">
-        <span><span class="t-title">提示音</span><span class="t-sub">到时间时响一声柔和的提示音</span></span>
+        <span><span class="t-title">提示音</span><span class="t-sub">到时间响起明显铃声，未处理会持续重复，直到你点「做好了」或「5 分钟后」</span></span>
         <span class="switch"><input type="checkbox" id="soundToggle" aria-label="提示音" checked><span class="track"></span></span>
       </label>
       <label class="toggle-row">
@@ -351,7 +390,7 @@
   </div>
 
   <div class="limit-note">
-    <p><strong>先说清一个限制：</strong>这是网页版，需要保持这个页面打开着计时。锁屏或切到后台太久，iPhone 可能会把提醒推迟到你回来时才弹——回来的一瞬间会立刻按手机时间重算，错过的提醒马上补弹，撞在一起的合并成一次。就算页面被系统杀掉后台或被刷新，重新打开也会恢复之前的计时（暂停状态和间隔设置也一样），不会从头开始；恢复时已经过期的提醒会立刻合并补弹。</p>
+    <p><strong>先说清一个限制：</strong>这是网页版，需要保持这个页面打开着计时。锁屏或切到后台太久，iPhone 可能会把提醒推迟到你回来时才弹——回来的一瞬间会立刻按手机时间重算，错过的提醒马上补弹，撞在一起的合并成一次。就算页面被系统杀掉后台或被刷新，重新打开也会恢复之前的计时（暂停状态和间隔设置也一样），不会从头开始；恢复时已经过期的提醒会立刻合并补弹。可以在设置里填工作时间段（可多段、可选星期几），只在工作时段内提醒，午休和晚上不打扰；进入新的工作时段时，三种提醒会重新计时。</p>
     <p>网页没法在 iPhone 锁屏界面显示倒计时小组件，也没法像闹钟那样锁屏准时响。锁屏倒计时和真闹钟需要原生 iOS App，用 Live Activity / WidgetKit 才能做。想让提醒更准时，可以在设置里打开「保持屏幕常亮」和「系统通知」。</p>
   </div>
 </div>
@@ -466,6 +505,124 @@
   var alertState = null;           // { ids:[], test:bool, guideEndsAt, guideTotalMs, guideDone }
   var sessionAccumMs = 0, runningSince = null;
 
+  /* ---------- 工作时间段：只在工作时段内提醒 ----------
+     可多段（如 9:00-12:00、13:30-18:00），可选星期几。非工作时段
+     不弹提醒、不响铃，显示休息中和下一个工作时段的开始时间；进入
+     新的工作时段时三种提醒重新计时。设置存 localStorage。 */
+  var SCHEDULE_STORAGE_KEY = "jian-kang-ti-xing:work-schedule:v1";
+  var WEEKDAY_NAMES = ["日","一","二","三","四","五","六"];
+  var schedule = { enabled:true, days:[1,2,3,4,5],
+    segments:[{start:"09:00",end:"12:00"},{start:"13:30",end:"18:00"}] };
+  var currentSegKey = null;    // 当前所在工作时段的标识（日期+开始时间）
+  var stoppedSegKey = null;    // 用户在本时段点了重置：本时段内不再自动开始
+  var restingObserved = false; // 本次打开页面后是否已经历过休息时段
+  function parseHM(s){
+    var m = /^(\d{1,2}):(\d{2})$/.exec(s || "");
+    if (!m) return null;
+    var v = (+m[1]) * 60 + (+m[2]);
+    return (v >= 0 && v < 1440) ? v : null;
+  }
+  function loadSchedule(){
+    try{
+      var raw = localStorage.getItem(SCHEDULE_STORAGE_KEY);
+      if (!raw) return;
+      var d = JSON.parse(raw);
+      if (!d) return;
+      schedule.enabled = d.enabled !== false;
+      if (Array.isArray(d.days)){
+        schedule.days = d.days.filter(function(n){ return n >= 0 && n <= 6; });
+      }
+      if (Array.isArray(d.segments)){
+        schedule.segments = d.segments.map(function(s){
+          return {
+            start: (s && parseHM(s.start) !== null) ? s.start : "",
+            end: (s && parseHM(s.end) !== null) ? s.end : ""
+          };
+        });
+      }
+    }catch(e){}
+  }
+  function saveSchedule(){
+    try{ localStorage.setItem(SCHEDULE_STORAGE_KEY, JSON.stringify(schedule)); }catch(e){}
+  }
+  loadSchedule();
+  function validSegments(){
+    return schedule.segments.filter(function(s){
+      var a = parseHM(s.start), b = parseHM(s.end);
+      return a !== null && b !== null && a < b;
+    }).slice().sort(function(x, y){ return parseHM(x.start) - parseHM(y.start); });
+  }
+  function scheduleActive(){
+    return schedule.enabled && schedule.days.length > 0 && validSegments().length > 0;
+  }
+  function dateKeyOf(d){
+    function p(n){ return (n<10?"0":"")+n; }
+    return d.getFullYear() + "-" + p(d.getMonth()+1) + "-" + p(d.getDate());
+  }
+  function workState(now){
+    if (!scheduleActive()) return { active:false, inWork:true, key:null, seg:null, next:null };
+    var d = new Date(now);
+    var mins = d.getHours()*60 + d.getMinutes() + d.getSeconds()/60;
+    var segs = validSegments(), i, seg;
+    if (schedule.days.indexOf(d.getDay()) >= 0){
+      for (i=0;i<segs.length;i++){
+        seg = segs[i];
+        if (mins >= parseHM(seg.start) && mins < parseHM(seg.end)){
+          return { active:true, inWork:true, key:dateKeyOf(d) + "T" + seg.start, seg:seg, next:null };
+        }
+      }
+    }
+    for (var add=0; add<8; add++){
+      var nd = new Date(d.getFullYear(), d.getMonth(), d.getDate() + add);
+      if (schedule.days.indexOf(nd.getDay()) < 0) continue;
+      for (i=0;i<segs.length;i++){
+        seg = segs[i];
+        var ts = nd.getTime() + parseHM(seg.start) * 60000;
+        if (ts > now) return { active:true, inWork:false, key:null, seg:null, next:{ ts:ts, start:seg.start } };
+      }
+    }
+    return { active:true, inWork:false, key:null, seg:null, next:null };
+  }
+  function nextSegmentLabel(next, now){
+    if (!next) return "";
+    var d = new Date(now), nd = new Date(next.ts);
+    var dayDiff = Math.round(
+      (new Date(nd.getFullYear(), nd.getMonth(), nd.getDate()) -
+       new Date(d.getFullYear(), d.getMonth(), d.getDate())) / 86400000);
+    var dayText = dayDiff === 0 ? "今天" : dayDiff === 1 ? "明天" : "周" + WEEKDAY_NAMES[nd.getDay()];
+    return dayText + " " + next.start;
+  }
+  /* 每个 tick 调用：处理进入/离开工作时段的切换。
+     进入新时段 -> 三种提醒重新计时（除非用户刚在本时段重置过）；
+     离开时段 -> 关掉未处理的提醒并停铃，静默休息。刚打开页面或刚
+     打开开关、且人已在工作时段中途时，保留已有计时不打断。 */
+  function applySchedule(now){
+    var ws = workState(now);
+    if (!ws.active){ currentSegKey = null; return ws; }
+    if (ws.inWork){
+      if (currentSegKey !== ws.key){
+        var adopt = currentSegKey === null && !restingObserved &&
+                    (mode === "running" || mode === "paused");
+        currentSegKey = ws.key;
+        if (!adopt && stoppedSegKey !== ws.key){
+          if (alertState && !alertState.test) closeAlert();
+          startAll(now);
+        }
+        saveState();
+      } else if (mode === "idle" && stoppedSegKey !== ws.key){
+        startAll(now);
+      }
+    } else {
+      restingObserved = true;
+      if (currentSegKey !== null){ currentSegKey = null; saveState(); }
+      if (alertState && !alertState.test) closeAlert();
+      if (mode === "running" && runningSince){
+        sessionAccumMs = sessionMs(now); runningSince = null;
+      }
+    }
+    return ws;
+  }
+
   /* ---------- 运行状态持久化：被系统杀后台 / 刷新后恢复 ----------
      保存运行/暂停状态、每个提醒的到期时间（绝对时间戳）、暂停时
      的剩余时间和间隔设置。重新打开时按原到期时间接着走；恢复时
@@ -491,6 +648,8 @@
         reminders: reminders,
         sessionAccumMs: sessionAccumMs,
         runningSince: runningSince,
+        segmentKey: currentSegKey,
+        stoppedSegmentKey: stoppedSegKey,
         savedAt: now
       }));
     }catch(e){}
@@ -533,6 +692,8 @@
       if (input) input.value = r.interval;
     });
     mode = data.mode;
+    currentSegKey = (typeof data.segmentKey === "string") ? data.segmentKey : null;
+    stoppedSegKey = (typeof data.stoppedSegmentKey === "string") ? data.stoppedSegmentKey : null;
     var accum = Number(data.sessionAccumMs);
     sessionAccumMs = (isFinite(accum) && accum > 0) ? accum : 0;
     var since = Number(data.runningSince);
@@ -543,7 +704,7 @@
 
   var $ = function(id){ return document.getElementById(id); };
   var statusPill=$("statusPill"), statusText=$("statusText"), phoneClock=$("phoneClock"),
-      nextName=$("nextName"), nextCountdown=$("nextCountdown"), nextAt=$("nextAt"),
+      nextLabel=$("nextLabel"), nextName=$("nextName"), nextCountdown=$("nextCountdown"), nextAt=$("nextAt"),
       ringBar=$("ringBar"), sessionLine=$("sessionLine"),
       mainBtn=$("mainBtn"), resetBtn=$("resetBtn"),
       totalCount=$("totalCount"), breakdown=$("breakdown"),
@@ -577,37 +738,70 @@
   }
 
   /* ---------- sound / vibration / notification / wake lock ---------- */
-  var audioCtx = null;
+  var audioCtx = null, masterGain = null;
   function ensureAudio(){
     try{
       if (!audioCtx) audioCtx = new (window.AudioContext||window.webkitAudioContext)();
+      if (!masterGain){
+        masterGain = audioCtx.createGain();
+        masterGain.gain.value = 0.9;
+        masterGain.connect(audioCtx.destination);
+      }
       if (audioCtx.state === "suspended") audioCtx.resume();
-    }catch(e){ audioCtx = null; }
+    }catch(e){ audioCtx = null; masterGain = null; }
   }
-  function tone(freq, startOffset, dur){
-    if (!audioCtx) return;
+  /* 立刻掐掉正在响的铃声（点「做好了」/「5 分钟后」/关提示音时） */
+  function stopChime(){
+    if (!audioCtx || !masterGain) return;
+    try{
+      var old = masterGain;
+      old.gain.cancelScheduledValues(audioCtx.currentTime);
+      old.gain.setValueAtTime(0.0001, audioCtx.currentTime);
+      setTimeout(function(){ try{ old.disconnect(); }catch(e){} }, 80);
+    }catch(e){}
+    masterGain = audioCtx.createGain();
+    masterGain.gain.value = 0.9;
+    masterGain.connect(audioCtx.destination);
+  }
+  function tone(freq, startOffset, dur, peak, type){
+    if (!audioCtx || !masterGain) return;
     var t = audioCtx.currentTime + startOffset;
     var osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
-    osc.type = "sine"; osc.frequency.value = freq;
+    osc.type = type || "triangle"; osc.frequency.value = freq;
     gain.gain.setValueAtTime(0.0001, t);
-    gain.gain.exponentialRampToValueAtTime(0.22, t+0.03);
+    gain.gain.exponentialRampToValueAtTime(peak, t+0.02);
+    gain.gain.setValueAtTime(peak, t + Math.max(0.03, dur-0.12));
     gain.gain.exponentialRampToValueAtTime(0.0001, t+dur);
-    osc.connect(gain); gain.connect(audioCtx.destination);
+    osc.connect(gain); gain.connect(masterGain);
     osc.start(t); osc.stop(t+dur+0.05);
   }
+  /* 明显铃声：一轮 4 个上行音（三角波+高八度泛音，音量拉满），
+     连响 3 轮约 5 秒；提醒未处理时 tick 里每 7 秒再响一遍，
+     直到点「做好了」或「5 分钟后」为止。 */
   function playChime(){
     if (!$("soundToggle").checked) return;
     ensureAudio();
-    tone(784,0,0.5); tone(988,0.18,0.5); tone(1319,0.36,0.7);
+    if (!audioCtx) return;
+    stopChime();
+    var notes = [784, 988, 1319, 1568];
+    for (var round=0; round<3; round++){
+      for (var i=0; i<notes.length; i++){
+        var at = round*1.7 + i*0.32;
+        tone(notes[i], at, 0.55, 0.5, "triangle");
+        tone(notes[i]*2, at, 0.4, 0.14, "sine");
+      }
+    }
   }
   function playDoneTone(){
     if (!$("soundToggle").checked) return;
     ensureAudio();
-    tone(988,0,0.4); tone(1319,0.16,0.6);
+    if (!audioCtx) return;
+    stopChime();
+    tone(988,0,0.4,0.22,"sine"); tone(1319,0.16,0.6,0.22,"sine");
   }
   function vibrate(){
     if (!$("vibrateToggle").checked) return;
-    try{ if (navigator.vibrate) navigator.vibrate([220,110,220,110,320]); }catch(e){}
+    try{ if (navigator.vibrate) navigator.vibrate([320,120,320,120,320,120,520]); }catch(e){}
   }
   function notify(title, body){
     try{
@@ -616,9 +810,10 @@
       }
     }catch(e){}
   }
-  var wakeLock = null;
+  var wakeLock = null, wakeRequesting = false;
   function updateWakeLock(){
-    var want = $("wakeToggle").checked && mode === "running";
+    var ws = workState(Date.now());
+    var want = $("wakeToggle").checked && mode === "running" && !(ws.active && !ws.inWork);
     var ws = $("wakeStatus");
     if ($("wakeToggle").checked && !navigator.wakeLock){
       ws.textContent = "这个浏览器不支持保持屏幕常亮，已自动跳过，不影响计时。";
@@ -627,11 +822,13 @@
     } else {
       ws.textContent = "";
     }
-    if (want && !wakeLock && navigator.wakeLock){
+    if (want && !wakeLock && !wakeRequesting && navigator.wakeLock){
+      wakeRequesting = true;
       navigator.wakeLock.request("screen").then(function(lock){
+        wakeRequesting = false;
         wakeLock = lock;
         lock.addEventListener("release", function(){ wakeLock = null; });
-      }).catch(function(){ wakeLock = null; });
+      }).catch(function(){ wakeRequesting = false; wakeLock = null; });
     } else if (!want && wakeLock){
       try{ wakeLock.release(); }catch(e){}
       wakeLock = null;
@@ -655,6 +852,7 @@
       r.snoozed = false;
     });
     sessionAccumMs = 0; runningSince = now; mode = "running";
+    restingObserved = false;
     saveState();
   }
   function pauseAll(now){
@@ -672,6 +870,7 @@
       r.cycleMs = r.interval*60000; r.remainingMs = r.cycleMs; r.dueAt = null; r.snoozed = false;
     });
     sessionAccumMs = 0; runningSince = null; mode = "idle";
+    stoppedSegKey = currentSegKey;
     closeAlert();
     saveState();
   }
@@ -751,6 +950,7 @@
   }
   function closeAlert(){
     alertState = null;
+    stopChime();
     overlay.classList.remove("open");
     document.body.style.overflow = "";
     guide.classList.remove("on");
@@ -787,37 +987,71 @@
     function p2(n){ return (n<10?"0":"")+n; }
     phoneClock.textContent = p2(d.getHours())+":"+p2(d.getMinutes())+":"+p2(d.getSeconds());
 
-    statusPill.className = "status-pill" + (mode==="running" ? " running" : mode==="paused" ? " paused" : "");
-    statusText.textContent = mode==="running" ? "计时中" : mode==="paused" ? "已暂停" : "还没开始";
-    mainBtn.textContent = mode==="running" ? "暂停" : mode==="paused" ? "继续计时" : "开始计时";
+    var ws = workState(now);
+    var resting = ws.active && !ws.inWork;
+    statusPill.className = "status-pill" + (resting ? " resting" :
+      mode==="running" ? " running" : mode==="paused" ? " paused" : "");
+    statusText.textContent = resting ? "休息中" :
+      mode==="running" ? "计时中" : mode==="paused" ? "已暂停" : "还没开始";
+    mainBtn.disabled = resting;
+    mainBtn.textContent = resting ? "休息中" :
+      mode==="running" ? "暂停" : mode==="paused" ? "继续计时" : "开始计时";
 
-    var sorted = REMINDERS.slice().sort(function(a,b){ return remainingOf(a,now)-remainingOf(b,now); });
-    var next = sorted[0];
-    var nextMs = remainingOf(next, now);
-    var tied = sorted.filter(function(r){ return Math.abs(remainingOf(r,now)-nextMs) < 1000; });
-    nextName.textContent = tied.map(function(r){ return r.name; }).join(" + ");
-    nextCountdown.textContent = fmt(nextMs);
-    ringBar.style.stroke = next.color;
-    var frac = next.cycleMs > 0 ? Math.min(1, Math.max(0, 1 - nextMs/next.cycleMs)) : 0;
-    ringBar.style.strokeDashoffset = RING_C * (1 - frac);
-    if (mode === "running") nextAt.textContent = "约 " + fmtClock(now + nextMs) + " 提醒" + (next.snoozed ? "（已延后）" : "");
-    else if (mode === "paused") nextAt.textContent = "已暂停，点「继续计时」接着走";
-    else nextAt.textContent = "点下方「开始计时」后开始";
+    var summaryText;
+    if (!schedule.enabled) summaryText = "当前：全天提醒（未限制工作时间）。";
+    else if (!ws.active) summaryText = "当前：工作时间设置不完整，暂时按全天提醒。";
+    else if (resting) summaryText = "当前：休息中，下一个工作时段 " + nextSegmentLabel(ws.next, now) + " 开始。";
+    else summaryText = "当前：工作时段内（到 " + ws.seg.end + "），正常提醒。";
+    var summaryEl = $("scheduleSummary");
+    if (summaryEl.textContent !== summaryText) summaryEl.textContent = summaryText;
 
-    if (mode === "idle"){
-      sessionLine.textContent = "开始后，这里会记你这一轮坐了多久。";
+    if (resting){
+      nextLabel.textContent = "现在是非工作时段";
+      nextName.textContent = "休息中";
+      nextCountdown.textContent = ws.next ? fmt(ws.next.ts - now) : "--:--";
+      ringBar.style.stroke = "var(--muted)";
+      ringBar.style.strokeDashoffset = RING_C;
+      nextAt.textContent = ws.next
+        ? "下一个工作时段：" + nextSegmentLabel(ws.next, now) + " 开始"
+        : "暂无下一个工作时段";
+      sessionLine.textContent = "非工作时段不打扰，午休和晚上好好休息。进入工作时段会自动重新计时。";
     } else {
-      sessionLine.innerHTML = "这一轮已坐 <strong>" + fmtDur(sessionMs(now)) + "</strong>" +
-        (mode==="paused" ? "（暂停中，不往上加）" : "");
+      nextLabel.textContent = "下一次提醒";
+      var sorted = REMINDERS.slice().sort(function(a,b){ return remainingOf(a,now)-remainingOf(b,now); });
+      var next = sorted[0];
+      var nextMs = remainingOf(next, now);
+      var tied = sorted.filter(function(r){ return Math.abs(remainingOf(r,now)-nextMs) < 1000; });
+      nextName.textContent = tied.map(function(r){ return r.name; }).join(" + ");
+      nextCountdown.textContent = fmt(nextMs);
+      ringBar.style.stroke = next.color;
+      var frac = next.cycleMs > 0 ? Math.min(1, Math.max(0, 1 - nextMs/next.cycleMs)) : 0;
+      ringBar.style.strokeDashoffset = RING_C * (1 - frac);
+      if (mode === "running") nextAt.textContent = "约 " + fmtClock(now + nextMs) + " 提醒" + (next.snoozed ? "（已延后）" : "");
+      else if (mode === "paused") nextAt.textContent = "已暂停，点「继续计时」接着走";
+      else nextAt.textContent = "点下方「开始计时」后开始";
+
+      if (mode === "idle"){
+        sessionLine.textContent = "开始后，这里会记你这一轮坐了多久。";
+      } else {
+        sessionLine.innerHTML = "这一轮已坐 <strong>" + fmtDur(sessionMs(now)) + "</strong>" +
+          (mode==="paused" ? "（暂停中，不往上加）" : "") +
+          (ws.active && ws.seg ? " · 本时段到 " + ws.seg.end : "");
+      }
     }
 
     REMINDERS.forEach(function(r){
-      var ms = remainingOf(r, now);
-      r.el.remain.textContent = fmt(ms);
-      r.el.bar.style.width = (r.cycleMs>0 ? Math.min(100, Math.max(0,(1-ms/r.cycleMs)*100)) : 0) + "%";
+      if (resting){
+        r.el.remain.textContent = fmt(r.interval * 60000);
+        r.el.bar.style.width = "0%";
+        r.el.snooze.classList.remove("on");
+      } else {
+        var ms = remainingOf(r, now);
+        r.el.remain.textContent = fmt(ms);
+        r.el.bar.style.width = (r.cycleMs>0 ? Math.min(100, Math.max(0,(1-ms/r.cycleMs)*100)) : 0) + "%";
+        r.el.snooze.classList.toggle("on", r.snoozed);
+      }
       r.el.count.textContent = r.count;
       r.el.last.textContent = r.lastDone ? "上次 " + fmtClock(r.lastDone) : "";
-      r.el.snooze.classList.toggle("on", r.snoozed);
     });
 
     var total = REMINDERS.reduce(function(s,r){ return s+r.count; }, 0);
@@ -831,6 +1065,7 @@
         guideText.textContent = "可以回来了，做得好。";
         guideCount.textContent = "0";
         guideBar.style.width = "100%";
+        alertState.lastChimeAt = now;
         playDoneTone(); vibrate();
       } else {
         guideCount.textContent = Math.ceil(left/1000);
@@ -847,7 +1082,9 @@
   function tick(){
     ensureCountsForToday();
     var now = Date.now();
-    if (mode === "running"){
+    var ws = applySchedule(now);
+    var resting = ws.active && !ws.inWork;
+    if (mode === "running" && !resting){
       var due = REMINDERS.filter(function(r){ return r.dueAt && r.dueAt <= now; })
                          .map(function(r){ return r.id; });
       if (due.length){
@@ -856,10 +1093,12 @@
         else mergeIntoAlert(due);
       }
     }
-    if (alertState && !alertState.test && now - alertState.lastChimeAt >= 15000){
+    /* 提醒未处理就持续重复响铃，直到点「做好了」或「5 分钟后」 */
+    if (alertState && now - alertState.lastChimeAt >= 7000){
       alertState.lastChimeAt = now;
       playChime(); vibrate();
     }
+    if (resting) updateWakeLock();
     render();
   }
   setInterval(tick, 250);
@@ -868,7 +1107,9 @@
   mainBtn.addEventListener("click", function(){
     ensureAudio();
     var now = Date.now();
-    if (mode === "idle") startAll(now);
+    var ws = workState(now);
+    if (ws.active && !ws.inWork) return;
+    if (mode === "idle"){ stoppedSegKey = null; startAll(now); }
     else if (mode === "running") pauseAll(now);
     else resumeAll(now);
     updateWakeLock();
@@ -878,6 +1119,87 @@
     resetAll(); updateWakeLock(); render();
   });
   $("wakeToggle").addEventListener("change", updateWakeLock);
+  $("soundToggle").addEventListener("change", function(){
+    if (!$("soundToggle").checked) stopChime();
+  });
+
+  /* ---------- 工作时间段设置界面 ---------- */
+  function renderScheduleUI(){
+    $("scheduleToggle").checked = schedule.enabled;
+    $("scheduleBody").style.display = schedule.enabled ? "" : "none";
+    document.querySelectorAll(".weekday-btn").forEach(function(btn){
+      var on = schedule.days.indexOf(+btn.getAttribute("data-day")) >= 0;
+      btn.setAttribute("aria-pressed", on ? "true" : "false");
+    });
+    var list = $("segmentList");
+    list.innerHTML = "";
+    schedule.segments.forEach(function(seg, i){
+      var row = document.createElement("div");
+      row.className = "segment-row";
+      row.innerHTML =
+        '<input type="time" aria-label="工作时段开始时间" value="' + seg.start + '">' +
+        '<span>至</span>' +
+        '<input type="time" aria-label="工作时段结束时间" value="' + seg.end + '">' +
+        '<button type="button" class="seg-del">删除</button>';
+      var inputs = row.querySelectorAll("input");
+      inputs[0].addEventListener("change", function(){
+        schedule.segments[i].start = inputs[0].value; onScheduleEdited();
+      });
+      inputs[1].addEventListener("change", function(){
+        schedule.segments[i].end = inputs[1].value; onScheduleEdited();
+      });
+      row.querySelector(".seg-del").addEventListener("click", function(){
+        schedule.segments.splice(i, 1);
+        renderScheduleUI(); onScheduleEdited();
+      });
+      list.appendChild(row);
+    });
+    var msg = "";
+    if (schedule.enabled){
+      if (schedule.days.length === 0) msg = "至少选择一天，否则会按全天提醒处理。";
+      else if (validSegments().length === 0) msg = "至少填一段有效时间（开始要早于结束），否则会按全天提醒处理。";
+      else if (validSegments().length < schedule.segments.length) msg = "有未填完、或开始不早于结束的时段，已自动忽略。";
+    }
+    $("scheduleMsg").textContent = msg;
+  }
+  function onScheduleEdited(){
+    saveSchedule();
+    applySchedule(Date.now());
+    updateWakeLock();
+    render();
+  }
+  document.querySelectorAll(".weekday-btn").forEach(function(btn){
+    btn.addEventListener("click", function(){
+      var day = +btn.getAttribute("data-day");
+      var idx = schedule.days.indexOf(day);
+      if (idx >= 0) schedule.days.splice(idx, 1); else schedule.days.push(day);
+      renderScheduleUI(); onScheduleEdited();
+    });
+  });
+  $("addSegment").addEventListener("click", function(){
+    schedule.segments.push({ start:"", end:"" });
+    saveSchedule();
+    renderScheduleUI();
+    var inputs = $("segmentList").querySelectorAll("input[type=time]");
+    if (inputs.length >= 2) inputs[inputs.length - 2].focus();
+  });
+  $("scheduleToggle").addEventListener("change", function(){
+    schedule.enabled = $("scheduleToggle").checked;
+    saveSchedule();
+    renderScheduleUI();
+    var now = Date.now();
+    if (!schedule.enabled){
+      currentSegKey = null;
+      /* 休息中关掉限制：从现在重新计时，避免旧到期时间立刻补弹 */
+      if (mode === "running" && restingObserved) startAll(now);
+      restingObserved = false;
+      saveState();
+    } else {
+      applySchedule(now);
+    }
+    updateWakeLock();
+    render();
+  });
 
   $("saveIntervals").addEventListener("click", function(){
     var now = Date.now(), changed = [];
@@ -942,9 +1264,12 @@
   window.addEventListener("focus", function(){ updateWakeLock(); tick(); });
   window.addEventListener("pageshow", function(){ updateWakeLock(); tick(); });
 
-  // 打开页面先恢复上次的计时（运行/暂停/间隔），再立刻 tick 一次：
-  // 恢复时已经过期的提醒会在这里合并补弹，没过期的按原到期时间走。
+  // 打开页面先恢复工作时间段设置和上次的计时（运行/暂停/间隔），
+  // 再立刻 tick 一次：工作时段内已过期的提醒合并补弹，没过期的按
+  // 原到期时间走；非工作时段则静默显示休息中，不补弹、不响铃。
+  renderScheduleUI();
   restoreState();
+  applySchedule(Date.now());
   tick();
 })();
 </script>
