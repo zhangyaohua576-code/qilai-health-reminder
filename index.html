@@ -208,13 +208,16 @@
   .saver:focus{outline:none}
   .saver-inner{text-align:center;padding:24px;animation:saver-drift 90s ease-in-out infinite alternate}
   @keyframes saver-drift{from{transform:translate(-14px,-10px)}to{transform:translate(14px,10px)}}
-  .saver-name{font-size:20px;font-weight:600;margin:0;color:#527a68}
+  .saver-clock{
+    font-size:clamp(76px,24vw,132px);font-weight:600;line-height:1.1;color:#6b9a84;
+    font-variant-numeric:tabular-nums;letter-spacing:.02em;margin:0;
+  }
+  .saver-name{font-size:17px;font-weight:600;margin:16px 0 0;color:#527a68}
   .saver-count{
-    font-size:clamp(64px,18vw,110px);font-weight:600;line-height:1.15;color:#6b9a84;
-    font-variant-numeric:tabular-nums;letter-spacing:.02em;margin:6px 0;
+    font-size:clamp(30px,9vw,42px);font-weight:600;line-height:1.25;color:#5d8a74;
+    font-variant-numeric:tabular-nums;letter-spacing:.02em;margin:2px 0;
   }
   .saver-at{font-size:15px;margin:0;color:#46685a}
-  .saver-clock{font-size:15px;margin:18px 0 0;color:#3a5a4e;font-variant-numeric:tabular-nums}
   .saver-hint{
     position:absolute;left:0;right:0;text-align:center;font-size:13px;color:#2e4a3f;margin:0;
     bottom:calc(18px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
@@ -396,7 +399,7 @@
         <span class="switch"><input type="checkbox" id="wakeToggle" aria-label="保持屏幕常亮"><span class="track"></span></span>
       </label>
       <label class="toggle-row">
-        <span><span class="t-title">低能耗屏保自动进入</span><span class="t-sub">开始计时后约 30 秒无操作自动进入纯黑屏保，只显示暗淡倒计时并保持常亮，省电防烧屏；也可点下方「屏保」手动进入，轻点任意处退出</span></span>
+        <span><span class="t-title">低能耗屏保自动进入</span><span class="t-sub">开始计时后约 30 秒无操作自动进入纯黑屏保，大字显示当前时间、下方小号显示倒计时并保持常亮，省电防烧屏；也可点下方「屏保」手动进入，轻点任意处退出</span></span>
         <span class="switch"><input type="checkbox" id="saverToggle" aria-label="低能耗屏保自动进入" checked><span class="track"></span></span>
       </label>
       <div class="settings-actions">
@@ -418,7 +421,7 @@
 
   <div class="limit-note">
     <p><strong>先说清一个限制：</strong>这是网页版，需要保持这个页面打开着计时。锁屏或切到后台太久，iPhone 可能会把提醒推迟到你回来时才弹——回来的一瞬间会立刻按手机时间重算，错过的提醒马上补弹，撞在一起的合并成一次。就算页面被系统杀掉后台或被刷新，重新打开也会恢复之前的计时（暂停状态和间隔设置也一样），不会从头开始；恢复时已经过期的提醒会立刻合并补弹。可以在设置里填工作时间段（可多段、可选星期几），只在工作时段内提醒，午休和晚上不打扰；进入新的工作时段时，三种提醒会重新计时。</p>
-    <p>网页没法在 iPhone 锁屏界面显示倒计时小组件，也没法像闹钟那样锁屏准时响。锁屏倒计时和真闹钟需要原生 iOS App，用 Live Activity / WidgetKit 才能做。想让提醒更准时，可以在设置里打开「系统通知」，工作时把页面开着放桌边；怕屏幕常亮耗电，就用低能耗屏保（默认开）：纯黑背景只亮一小块暗淡倒计时，OLED 屏幕上黑色像素基本不耗电，内容还会缓慢微移防烧屏，到时间自动退出屏保、全屏弹窗响铃。</p>
+    <p>网页没法在 iPhone 锁屏界面显示倒计时小组件，也没法像闹钟那样锁屏准时响。锁屏倒计时和真闹钟需要原生 iOS App，用 Live Activity / WidgetKit 才能做。想让提醒更准时，可以在设置里打开「系统通知」，工作时把页面开着放桌边；怕屏幕常亮耗电，就用低能耗屏保（默认开）：纯黑背景只亮暗淡的当前时间和下方的小号倒计时，OLED 屏幕上黑色像素基本不耗电，内容还会缓慢微移防烧屏，到时间自动退出屏保、全屏弹窗响铃。</p>
   </div>
 </div>
 
@@ -432,10 +435,10 @@
 
 <div class="saver" id="saver" role="button" tabindex="-1" aria-label="低能耗屏保，轻点任意处退出">
   <div class="saver-inner" aria-hidden="true">
+    <div class="saver-clock" id="saverClock">--:--</div>
     <p class="saver-name" id="saverName">远眺远方</p>
     <div class="saver-count" id="saverCount">20:00</div>
     <p class="saver-at" id="saverAt"></p>
-    <p class="saver-clock" id="saverClock"></p>
   </div>
   <p class="saver-hint" aria-hidden="true">轻点任意处退出屏保</p>
 </div>
@@ -542,7 +545,7 @@
   var mode = "idle";               // idle | running | paused
   var alertState = null;           // { ids:[], test:bool, guideEndsAt, guideTotalMs, guideDone }
 
-  /* 低能耗屏保：纯黑背景 + 暗淡倒计时，手动或无操作约 30 秒自动进入 */
+  /* 低能耗屏保：纯黑背景 + 大号当前时间 + 下方小号倒计时，手动或无操作约 30 秒自动进入 */
   var SAVER_STORAGE_KEY = "jian-kang-ti-xing:screensaver:v1";
   var SAVER_IDLE_MS = 30000;
   var saverOn = false, saverAuto = true;
@@ -875,7 +878,7 @@
     if ((saverOn || $("wakeToggle").checked) && !navigator.wakeLock){
       msg = "这个浏览器不支持保持屏幕常亮，可能会被系统自动锁屏，不影响计时本身。";
     } else if (saverOn){
-      msg = "屏保中：已保持屏幕常亮，纯黑背景只显示暗淡倒计时。";
+      msg = "屏保中：已保持屏幕常亮，纯黑背景大字显示当前时间，下方小号显示倒计时。";
     } else if ($("wakeToggle").checked && mode !== "running"){
       msg = "已打开保持屏幕常亮，开始计时后生效。";
     }
