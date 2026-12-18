@@ -1,0 +1,444 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="存一下">
+<meta name="theme-color" content="#111827">
+<title>存一下 · 视频图片去水印保存</title>
+<style>
+:root{
+--bg:#f4f6fb; --card:#ffffff; --text:#111827; --muted:#6b7280;
+--line:#e5e7eb; --accent:#e11d48; --accent2:#7c3aed; --ok:#059669;
+--chip:#eef2ff; --shadow:0 10px 30px rgba(17,24,39,.08);
+}
+@media (prefers-color-scheme: dark){
+:root{ --bg:#0b1020; --card:#151b31; --text:#f3f4f6; --muted:#9ca3af;
+--line:#26304f; --chip:#1e2747; --shadow:0 10px 30px rgba(0,0,0,.35);}
+}
+*{box-sizing:border-box; -webkit-tap-highlight-color:transparent}
+body{margin:0; background:var(--bg); color:var(--text);
+font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei","Noto Sans SC",sans-serif;
+line-height:1.55; padding:20px 14px calc(28px + env(safe-area-inset-bottom));}
+.wrap{max-width:680px; margin:0 auto}
+header{text-align:center; padding:10px 0 18px}
+h1{margin:0; font-size:30px; letter-spacing:.5px}
+h1.dot{color:var(--accent)}
+.sub{color:var(--muted); margin-top:6px; font-size:14px}
+.platforms{display:flex; flex-wrap:wrap; gap:6px; justify-content:center; margin-top:12px}
+.platforms span{background:var(--chip); border:1px solid var(--line);
+padding:3px 10px; border-radius:999px; font-size:12.5px; color:var(--muted)}
+.card{background:var(--card); border:1px solid var(--line); border-radius:18px;
+box-shadow:var(--shadow); padding:16px; margin-bottom:14px}
+label{font-weight:600; font-size:14px; display:block; margin-bottom:8px}
+textarea{width:100%; min-height:92px; resize:vertical; border:1.5px solid var(--line);
+border-radius:12px; padding:12px; font-size:15px; background:transparent; color:var(--text);
+font-family:inherit; outline:none}
+textarea:focus{border-color:var(--accent2)}
+.chips{display:flex; flex-wrap:wrap; gap:7px; margin:12px 0 4px}
+.chip{border:1.5px solid var(--line); background:transparent; color:var(--muted);
+padding:6px 13px; border-radius:999px; font-size:13.5px; cursor:pointer; font-family:inherit}
+.chip.on{border-color:var(--accent); color:var(--accent); font-weight:700}
+.row{display:flex; gap:10px; margin-top:14px}
+button{font-family:inherit; cursor:pointer}
+.primary{flex:1; border:0; border-radius:13px; padding:14px; font-size:16.5px; font-weight:700;
+color:#fff; background:linear-gradient(120deg,var(--accent),var(--accent2))}
+.primary:disabled{opacity:.55}
+.ghost{border:1.5px solid var(--line); background:transparent; color:var(--text);
+border-radius:13px; padding:14px 16px; font-size:15px}
+.hint{color:var(--muted); font-size:12.5px; margin-top:10px}
+.status{display:none; text-align:center; padding:18px 10px; color:var(--muted); font-size:14.5px}
+.spin{width:30px;height:30px;margin:0 auto 10px;border-radius:50%;
+border:3.5px solid var(--line); border-top-color:var(--accent); animation:sp.8s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+.error{display:none; border:1px solid #fecdd3; background:#fff1f2; color:#9f1239;
+border-radius:13px; padding:13px 14px; font-size:14px; margin-bottom:14px}
+@media (prefers-color-scheme: dark){.error{background:#2a1220; color:#fda4af; border-color:#4c1d2f}}
+.error a{color:inherit; font-weight:700}
+#result{display:none}
+.meta{display:flex; gap:12px; align-items:flex-start}
+.meta img.cover{width:76px; height:100px; object-fit:cover; border-radius:10px; flex:none; background:var(--chip)}
+.meta h2{margin:0 0 4px; font-size:16.5px; line-height:1.4; word-break:break-word}
+.meta.by{color:var(--muted); font-size:13px}
+.tag{display:inline-block; background:var(--chip); border-radius:6px; padding:1px 7px;
+font-size:12px; color:var(--muted); margin:6px 5px 0 0}
+video{width:100%; max-height:70vh; border-radius:14px; background:#000; margin-top:14px}
+audio{width:100%; margin-top:10px}
+.btns{display:flex; flex-wrap:wrap; gap:9px; margin-top:12px}
+.btn{flex:1 1 30%; text-align:center; border:0; border-radius:11px; padding:12px 8px;
+font-size:14.5px; font-weight:700; text-decoration:none; display:inline-block}
+.btn.save{background:var(--ok); color:#fff}
+.btn.open{background:var(--chip); color:var(--text); border:1px solid var(--line)}
+.grid{display:grid; grid-template-columns:repeat(auto-fill,minmax(140px,1fr)); gap:10px; margin-top:14px}
+.grid figure{margin:0}
+.grid img{width:100%; aspect-ratio:3/4; object-fit:cover; border-radius:11px; background:var(--chip); display:block}
+.grid.btn{width:100%; margin-top:7px; padding:9px 4px; font-size:13.5px}
+h3.sec{margin:18px 0 2px; font-size:15px}
+.hist{display:none}
+.hist button.item{display:block; width:100%; text-align:left; background:transparent; border:0;
+border-bottom:1px solid var(--line); color:var(--muted); padding:9px 2px; font-size:13px;
+white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.hist.clear{background:none;border:0;color:var(--muted);font-size:12.5px;float:right;padding:0}
+footer{color:var(--muted); font-size:12px; text-align:center; padding:6px 10px 0; line-height:1.7}
+.toast{position:fixed; left:50%; bottom:calc(26px + env(safe-area-inset-bottom));
+transform:translateX(-50%) translateY(20px); background:#111827; color:#fff;
+padding:10px 18px; border-radius:999px; font-size:14px; opacity:0; pointer-events:none;
+transition:.25s; z-index:9; max-width:88vw; text-align:center}
+.toast.show{opacity:1; transform:translateX(-50%)}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+<h1>存一下<span class="dot">.</span></h1>
+<div class="sub">粘贴分享链接，保存无水印视频 / 图片</div>
+<div class="platforms">
+<span>抖音</span><span>快手</span><span>小红书</span><span>B站</span>
+<span>微博</span><span>今日头条</span><span>西瓜视频</span><span>皮皮虾</span>
+</div>
+</header>
+
+<div class="card">
+<label for="input">分享链接或整段分享文案</label>
+<textarea id="input" placeholder="例如：7.12 复制打开抖音，看看… https://v.douyin.com/xxxx/"></textarea>
+<div class="chips" id="chips"></div>
+<div class="row">
+<button class="ghost" id="pasteBtn" type="button">粘贴</button>
+<button class="primary" id="goBtn" type="button">开始解析</button>
+</div>
+<div class="hint">在 App 里点「分享 → 复制链接」，把整段文案粘进来就行，不用自己删字。平台一般选「自动」。</div>
+</div>
+
+<div class="error" id="error"></div>
+
+<div class="card status" id="status">
+<div class="spin"></div>
+<div id="statusText">正在解析…</div>
+</div>
+
+<div class="card" id="result"></div>
+
+<div class="card hist" id="histCard">
+<label>最近解析 <button class="clear" id="clearHist" type="button">清空</button></label>
+<div id="histList"></div>
+</div>
+
+<footer>
+请只保存自己的作品，或已获得作者授权的内容，转载请注明出处。<br>
+解析由 BugPk 公开接口（api.bugpk.com）完成，你粘贴的链接会发送给该服务；本页不存储你的内容。<br>
+平台改版或风控时可能暂时失效，可稍后再试。添加到主屏幕即可像 App 一样用。
+</footer>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+"use strict";
+var API = {
+auto: "https://api.bugpk.com/api/short_videos",
+douyin: "https://api.bugpk.com/api/douyin",
+kuaishou: "https://api.bugpk.com/api/ksjx",
+xhs: "https://api.bugpk.com/api/xhsjx",
+bilibili: "https://api.bugpk.com/api/bilibili",
+toutiao: "https://api.bugpk.com/api/toutiao"
+};
+var PLATFORMS = [
+["auto","自动"],["douyin","抖音"],["kuaishou","快手"],["xhs","小红书"],
+["bilibili","B站"],["toutiao","今日头条"]
+];
+var DETECT = [
+["douyin", /douyin|iesdouyin/i],
+["kuaishou", /kuaishou/i],
+["xhs", /xiaohongshu|xhslink|xhs/i],
+["bilibili", /bilibili|b23\.tv|bili2233|bili\.im/i],
+["toutiao", /toutiao/i]
+];
+var chosen = "auto";
+var $ = function(id){ return document.getElementById(id);};
+
+function esc(s){
+return String(s == null? "": s).replace(/[&<>"']/g, function(c){
+return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];
+});
+}
+function toast(msg){
+var t = $("toast"); t.textContent = msg; t.classList.add("show");
+setTimeout(function(){ t.classList.remove("show");}, 2400);
+}
+function extractUrl(text){
+var m = String(text || "").match(/https?:\/\/[^\s<>"{}|\\^`[\]]+/i);
+return m? m[0].replace(/[),.;!?，。；！？、]+$/, ""): null;
+}
+function detect(url){
+for (var i = 0; i < DETECT.length; i++)
+if (DETECT[i][1].test(url)) return DETECT[i][0];
+return "auto";
+}
+
+/* ---------- 平台选择 ---------- */
+PLATFORMS.forEach(function(p){
+var b = document.createElement("button");
+b.type = "button"; b.className = "chip" + (p[0] === chosen? " on": "");
+b.textContent = p[1]; b.dataset.key = p[0];
+b.onclick = function(){
+chosen = p[0];
+Array.prototype.forEach.call($("chips").children, function(c){
+c.classList.toggle("on", c.dataset.key === chosen);
+});
+};
+$("chips").appendChild(b);
+});
+
+/* ---------- 历史（只存本机） ---------- */
+function loadHist(){
+try { return JSON.parse(localStorage.getItem("cun-history") || "[]");}
+catch(e){ return [];}
+}
+function renderHist(){
+var h = loadHist(), card = $("histCard"), list = $("histList");
+card.style.display = h.length? "block": "none";
+list.innerHTML = "";
+h.forEach(function(item){
+var b = document.createElement("button");
+b.type = "button"; b.className = "item"; b.textContent = item;
+b.onclick = function(){ $("input").value = item; window.scrollTo({top:0, behavior:"smooth"});};
+list.appendChild(b);
+});
+}
+function saveHist(text){
+var h = loadHist().filter(function(x){ return x!== text;});
+h.unshift(text); h = h.slice(0, 10);
+try { localStorage.setItem("cun-history", JSON.stringify(h));} catch(e){}
+renderHist();
+}
+$("clearHist").onclick = function(){
+try { localStorage.removeItem("cun-history");} catch(e){}
+renderHist();
+};
+renderHist();
+
+/* ---------- 粘贴 ---------- */
+$("pasteBtn").onclick = function(){
+if (navigator.clipboard && navigator.clipboard.readText) {
+navigator.clipboard.readText().then(function(t){
+if (t) { $("input").value = t; toast("已粘贴");}
+else toast("剪贴板是空的");
+}).catch(function(){ $("input").focus(); toast("请长按输入框粘贴");});
+} else { $("input").focus(); toast("请长按输入框粘贴");}
+};
+
+/* ---------- 请求解析接口 ---------- */
+function fetchJson(url, timeoutMs){
+var ctrl = ("AbortController" in window)? new AbortController(): null;
+var timer = ctrl? setTimeout(function(){ ctrl.abort();}, timeoutMs): null;
+return fetch(url, ctrl? {signal: ctrl.signal}: {}).then(function(r){
+if (timer) clearTimeout(timer);
+return r.text().then(function(t){
+try { return JSON.parse(t);}
+catch(e){ throw new Error("接口返回了看不懂的内容（HTTP " + r.status + "）");}
+});
+}, function(e){
+if (timer) clearTimeout(timer);
+throw e;
+});
+}
+function hasMedia(d){
+if (!d || typeof d!== "object") return false;
+return!!(d.url || d.video_url || d.download_url || d.play_url ||
+(Array.isArray(d.images) && d.images.length) ||
+(Array.isArray(d.live_photo) && d.live_photo.length) ||
+(Array.isArray(d.videos) && d.videos.length) ||
+(d.music && d.music.url));
+}
+function tryEndpoint(key, url){
+return fetchJson(API[key] + "?url=" + encodeURIComponent(url), 40000).then(function(root){
+var d = (root && (root.data || root.result)) || root;
+if (Array.isArray(d)) d = d[0];
+if (root && root.code!= null && Number(root.code)!== 200 &&!hasMedia(d))
+throw new Error(root.msg || root.message || ("解析失败（code " + root.code + "）"));
+if (!hasMedia(d))
+throw new Error((root && (root.msg || root.message)) || "没有解析到视频或图片，链接可能已失效");
+return d;
+});
+}
+
+/* ---------- 保存文件 ---------- */
+function fileName(title, ext){
+var base = String(title || "存一下").replace(/[\\/:*?"<>|\s]+/g, "_").slice(0, 40) || "存一下";
+return base + ext;
+}
+function saveFile(url, name, btn){
+var old = btn.textContent;
+btn.textContent = "下载中…"; btn.disabled = true;
+fetch(url).then(function(r){
+if (!r.ok) throw new Error("http " + r.status);
+return r.blob();
+}).then(function(blob){
+var a = document.createElement("a");
+a.href = URL.createObjectURL(blob); a.download = name;
+document.body.appendChild(a); a.click(); a.remove();
+setTimeout(function(){ URL.revokeObjectURL(a.href);}, 4000);
+btn.textContent = old; btn.disabled = false;
+toast("已开始保存。iPhone 请在下载列表里点开，再存到相册/文件");
+}).catch(function(){
+btn.textContent = old; btn.disabled = false;
+window.open(url, "_blank");
+toast("直接下载被拦，已打开直链：长按视频/图片即可保存");
+});
+}
+function copyText(t){
+function done(){ toast("直链已复制");}
+if (navigator.clipboard && navigator.clipboard.writeText)
+navigator.clipboard.writeText(t).then(done, function(){ fallback();});
+else fallback();
+function fallback(){
+var ta = document.createElement("textarea");
+ta.value = t; document.body.appendChild(ta); ta.select();
+try { document.execCommand("copy"); done();}
+catch(e){ toast("复制失败，请长按直链手动复制");}
+ta.remove();
+}
+}
+
+/* ---------- 结果渲染 ---------- */
+function mediaButtons(url, name){
+return '<div class="btns">' +
+'<button class="btn save" data-save="' + esc(url) + '" data-name="' + esc(name) + '">保存</button>' +
+'<a class="btn open" href="' + esc(url) + '" target="_blank" rel="noopener">打开直链</a>' +
+'<button class="btn open" data-copy="' + esc(url) + '">复制直链</button></div>';
+}
+function urlOf(item){
+if (!item) return "";
+if (typeof item === "string") return item;
+return item.url || item.src || item.image || item.video || "";
+}
+function render(d){
+var title = d.title || d.desc || "未命名作品";
+var author = (d.author && (d.author.name || d.author.nickname)) || d.author_name || "";
+var cover = d.cover || d.pic || d.thumbnail || "";
+var html = '<div class="meta">';
+if (cover) html += '<img class="cover" src="' + esc(cover) + '" alt="">';
+html += '<div><h2>' + esc(title) + '</h2>';
+if (author) html += '<div class="by">作者：' + esc(author) + '</div>';
+if (d.quality) html += '<span class="tag">画质 ' + esc(d.quality) + '</span>';
+if (d.size_label) html += '<span class="tag">' + esc(d.size_label) + '</span>';
+if (d.duration) html += '<span class="tag">' + esc(Math.round(Number(d.duration))) + ' 秒</span>';
+html += '</div></div>';
+
+var mainVideo = d.url || d.video_url || d.download_url || d.play_url || "";
+var videos = [];
+if (Array.isArray(d.videos))
+d.videos.forEach(function(v){ var u = urlOf(v); if (u && u!== mainVideo) videos.push({url:u, title:(v && v.title) || ""});});
+if (mainVideo) videos.unshift({url: mainVideo, title: ""});
+
+videos.forEach(function(v, i){
+if (videos.length > 1) html += '<h3 class="sec">视频 ' + (i + 1) + (v.title? " · " + esc(v.title): "") + '</h3>';
+html += '<video controls playsinline preload="metadata"' +
+(cover && i === 0? ' poster="' + esc(cover) + '"': "") +
+' src="' + esc(v.url) + '"></video>';
+html += mediaButtons(v.url, fileName(title + (videos.length > 1? "-" + (i + 1): ""), ".mp4"));
+});
+
+var backups = [];
+if (Array.isArray(d.video_backup))
+d.video_backup.forEach(function(v){ var u = urlOf(v); if (u && u!== mainVideo) backups.push(u);});
+if (backups.length) {
+html += '<h3 class="sec">备用直链（主链打不开时用）</h3>';
+backups.forEach(function(u, i){ html += mediaButtons(u, fileName(title + "-备用" + (i + 1), ".mp4"));});
+}
+
+var images = [];
+if (Array.isArray(d.images))
+d.images.forEach(function(im){ var u = urlOf(im); if (u) images.push(u);});
+if (images.length) {
+html += '<h3 class="sec">图片（共 ' + images.length + ' 张）</h3><div class="grid">';
+images.forEach(function(u, i){
+html += '<figure><img loading="lazy" src="' + esc(u) + '" alt="">' +
+'<button class="btn save" data-save="' + esc(u) + '" data-name="' +
+esc(fileName(title + "-" + (i + 1), ".jpg")) + '">保存这张</button></figure>';
+});
+html += '</div><div class="hint">iPhone 也可以长按图片 →「存储到照片」。逐张保存最稳。</div>';
+}
+
+if (Array.isArray(d.live_photo) && d.live_photo.length) {
+html += '<h3 class="sec">实况照片</h3>';
+d.live_photo.forEach(function(lp, i){
+var img = lp && (lp.image || lp.img), vid = lp && lp.video;
+if (img) html += '<div class="grid"><figure><img loading="lazy" src="' + esc(img) + '" alt="">' +
+'<button class="btn save" data-save="' + esc(img) + '" data-name="' +
+esc(fileName(title + "-实况" + (i + 1), ".jpg")) + '">保存图片</button></figure></div>';
+if (vid) html += '<video controls playsinline preload="metadata" src="' + esc(vid) + '"></video>' +
+mediaButtons(vid, fileName(title + "-实况" + (i + 1), ".mp4"));
+});
+}
+
+if (d.music && d.music.url) {
+html += '<h3 class="sec">背景音乐' +
+(d.music.title? " · " + esc(d.music.title): "") + '</h3>' +
+'<audio controls preload="none" src="' + esc(d.music.url) + '"></audio>' +
+mediaButtons(d.music.url, fileName(d.music.title || title, ".mp3"));
+}
+
+if (cover) {
+html += '<h3 class="sec">封面图</h3>' + mediaButtons(cover, fileName(title + "-封面", ".jpg"));
+}
+
+var box = $("result");
+box.innerHTML = html;
+box.style.display = "block";
+Array.prototype.forEach.call(box.querySelectorAll("[data-save]"), function(b){
+b.onclick = function(){ saveFile(b.dataset.save, b.dataset.name, b);};
+});
+Array.prototype.forEach.call(box.querySelectorAll("[data-copy]"), function(b){
+b.onclick = function(){ copyText(b.dataset.copy);};
+});
+box.scrollIntoView({behavior:"smooth", block:"start"});
+}
+
+/* ---------- 主流程 ---------- */
+function showError(msg){
+var e = $("error");
+e.innerHTML = esc(msg) +
+'<br>可以换一条链接再试，或用备用站 <a href="https://sv.bugpk.com" target="_blank" rel="noopener">sv.bugpk.com</a> 解析。';
+e.style.display = "block";
+}
+$("goBtn").onclick = function(){
+var text = $("input").value.trim();
+var url = extractUrl(text);
+$("error").style.display = "none";
+if (!url) { showError("没找到链接。请把 App 里复制的整段分享文案粘进来。"); return;}
+
+var first = chosen!== "auto"? chosen: detect(url);
+var chain = first === "auto"? ["auto"]: [first, "auto"];
+var btn = $("goBtn");
+btn.disabled = true; btn.textContent = "解析中…";
+$("result").style.display = "none";
+$("status").style.display = "block";
+$("statusText").textContent = "正在解析，第一次可能要等十几秒…";
+
+var attempt = function(i){
+return tryEndpoint(chain[i], url).catch(function(err){
+if (i + 1 < chain.length) {
+$("statusText").textContent = "换个通道再试一次…";
+return attempt(i + 1);
+}
+throw err;
+});
+};
+attempt(0).then(function(d){
+saveHist(text);
+render(d);
+}).catch(function(err){
+var msg = (err && err.name === "AbortError")
+? "解析超时了，网络或接口正忙，请稍后再试。"
+: "解析失败：" + ((err && err.message) || err) +
+"。确认链接没过期、作品是公开的；私密/仅好友可见的内容解析不了。";
+showError(msg);
+}).then(function(){
+btn.disabled = false; btn.textContent = "开始解析";
+$("status").style.display = "none";
+});
+};
+</script>
+</body>
+</html>
