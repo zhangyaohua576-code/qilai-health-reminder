@@ -426,6 +426,7 @@ var url = extractUrl(text);
 $("error").style.display = "none";
 if (!url) { showError("没找到链接。请把 App 里复制的整段分享文案粘进来。"); return;}
 
+url = url.replace(/^https?:\/\/(www\.)?rednote\.com/i, "https://www.xiaohongshu.com");
 var first = chosen!== "auto"? chosen: detect(url);
 var chain = first === "auto"? ["auto"]: [first, "auto"];
 var btn = $("goBtn");
@@ -439,6 +440,11 @@ return tryEndpoint(chain[i], url).catch(function(err){
 if (i + 1 < chain.length) {
 $("statusText").textContent = "换个通道再试一次…";
 return attempt(i + 1);
+}
+var rec = xhsRecoveryUrl(err && err.message);
+if (rec && rec !== url) {
+$("statusText").textContent = "小红书把链接拦到登录页了，换直达链接再试…";
+return tryEndpoint("xhs", rec);
 }
 throw err;
 });
