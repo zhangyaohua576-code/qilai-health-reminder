@@ -99,6 +99,8 @@ transition:.25s; z-index:9; max-width:88vw; text-align:center}
 </div>
 </header>
 
+<noscript><div class="error" style="display:block">这个打开方式不运行网页程序，按钮会没反应。请用 Safari 打开链接版：https://zhangyaohua576-code.github.io/qilai-health-reminder/save/</div></noscript>
+<div class="error" id="fileBanner" style="display:none">你是在本地文件里打开的，「粘贴」按钮可能被浏览器拦住。建议用 Safari 打开链接版，或长按输入框手动粘贴。</div>
 <div class="card">
 <label for="input">分享链接或整段分享文案</label>
 <textarea id="input" placeholder="例如：7.12 复制打开抖音，看看… https://v.douyin.com/xxxx/"></textarea>
@@ -108,6 +110,7 @@ transition:.25s; z-index:9; max-width:88vw; text-align:center}
 <button class="primary" id="goBtn" type="button">开始解析</button>
 </div>
 <div class="hint">在 App 里点「分享 → 复制链接」，把整段文案粘进来就行，不用自己删字。平台一般选「自动」。</div>
+<div class="hint" id="pasteHint" style="display:none;color:var(--accent);font-weight:600"></div>
 </div>
 
 <div class="error" id="error"></div>
@@ -218,13 +221,28 @@ renderHist();
 renderHist();
 
 /* ---------- 粘贴 ---------- */
+if (location.protocol === "file:") $("fileBanner").style.display = "block";
 $("pasteBtn").onclick = function(){
-if (navigator.clipboard && navigator.clipboard.readText) {
+var btn = $("pasteBtn"), hint = $("pasteHint");
+function manual(){
+btn.textContent = "粘贴"; btn.disabled = false;
+hint.textContent = "浏览器不让网页直接读剪贴板，请长按上面的输入框 →「粘贴」。";
+hint.style.display = "block";
+$("input").focus();
+}
+btn.textContent = "读取中…"; btn.disabled = true;
+hint.style.display = "none";
+if (!(navigator.clipboard && navigator.clipboard.readText)) { manual(); return;}
+var done = false;
+var timer = setTimeout(function(){ if (!done) { done = true; manual(); } }, 1800);
 navigator.clipboard.readText().then(function(t){
-if (t) { $("input").value = t; toast("已粘贴");}
-else toast("剪贴板是空的");
-}).catch(function(){ $("input").focus(); toast("请长按输入框粘贴");});
-} else { $("input").focus(); toast("请长按输入框粘贴");}
+if (done) return; done = true; clearTimeout(timer);
+btn.textContent = "粘贴"; btn.disabled = false;
+if (t) { $("input").value = t; toast("已粘贴，点「开始解析」就行");}
+else { hint.textContent = "剪贴板是空的，先去 App 里复制分享链接。"; hint.style.display = "block";}
+}).catch(function(){
+if (done) return; done = true; clearTimeout(timer); manual();
+});
 };
 
 /* ---------- 请求解析接口 ---------- */
