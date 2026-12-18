@@ -399,18 +399,19 @@ box.scrollIntoView({behavior:"smooth", block:"start"});
 /* 小红书短链常被展开到 rednote 登录页，接口提不到 ID；
    从错误信息里把笔记 ID 和 xsec_token 救出来，拼直达链接重试 */
 function xhsRecoveryUrl(errMsg){
-  if (!errMsg) return null;
-  var text = String(errMsg);
-  var decoded = text;
-  try { decoded = decodeURIComponent(text); } catch(e){}
-  var idm = decoded.match(/discovery\/item\/([a-zA-Z0-9]+)/) ||
-            decoded.match(/explore\/([a-zA-Z0-9]+)/);
-  if (!idm) return null;
-  var out = "https://www.xiaohongshu.com/discovery/item/" + idm[1] +
-            "?xsec_source=app_share";
-  var tm = decoded.match(/xsec_token=([^&\s]+)/);
-  if (tm) out += "&xsec_token=" + encodeURIComponent(tm[1]);
-  return out;
+if (!errMsg) return null;
+var norm = String(errMsg)
+.replace(/%2f/gi, "/").replace(/%3a/gi, ":").replace(/%3f/gi, "?")
+.replace(/%26/gi, "&").replace(/%3d/gi, "=");
+try { norm = decodeURIComponent(norm); } catch(e){}
+var idm = norm.match(/discovery\/item\/([a-zA-Z0-9]+)/) ||
+norm.match(/explore\/([a-zA-Z0-9]+)/);
+if (!idm) return null;
+var out = "https://www.xiaohongshu.com/discovery/item/" + idm[1] +
+"?xsec_source=app_share";
+var tm = norm.match(/xsec_token=([^&\s]+)/);
+if (tm) out += "&xsec_token=" + encodeURIComponent(tm[1]);
+return out;
 }
 
 /* ---------- 主流程 ---------- */
